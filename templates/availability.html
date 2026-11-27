@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Blood Availability in Mysuru{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('droplet') }} Blood availability · Mysuru</span>
+    <h1>Find blood that is in stock now</h1>
+    <p>Units by blood group and component, counted live from hospitals’ stock. Every result shows <strong>when the hospital last confirmed its figures</strong>, so you know how far to trust them before you travel.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <form method="get" class="panel avail-filters" action="{{ url_for('live.availability') }}">
+      <div class="field">
+        <label for="av-bg">Blood group</label>
+        <select id="av-bg" name="blood_group" class="input">
+          <option value="">All groups</option>
+          {% for bg in BLOOD_GROUPS %}<option {% if filters.blood_group == bg %}selected{% endif %}>{{ bg }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="av-comp">Component</label>
+        <select id="av-comp" name="component" class="input">
+          <option value="">All components</option>
+          {% for c in BLOOD_COMPONENTS %}<option {% if filters.component == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <label class="check check-sm avail-check">
+        <input type="checkbox" name="compatible" value="1" {% if filters.compatible %}checked{% endif %}>
+        <span>Include compatible groups <small class="muted">(red cells, plasma and platelets follow different rules)</small></span>
+      </label>
+      <div class="avail-actions">
+        <button type="submit" class="btn btn-primary">{{ icon('search') }} Show availability</button>
+        <button type="button" class="btn btn-ghost" data-near-me>{{ icon('map-pin') }} Sort by distance from me</button>
+      </div>
+    </form>
+    {% if groups and groups|length > 1 %}
+    <p class="muted small">Showing {{ filters.component or 'Whole Blood' }} that a {{ filters.blood_group }} patient can generally receive: {{ groups|join(', ') }}. The blood bank always cross-matches before transfusion.</p>
+    {% endif %}
+    <p class="muted small" id="near-me-status" aria-live="polite"></p>
+
+    <div class="table-wrap panel">
+      <table class="table avail-table" id="avail-table">
+        <thead><tr><th>Hospital / blood centre</th><th class="num">Units{% if filters.blood_group or filters.component %} matching{% endif %}</th><th>By group</th><th>Stock freshness</th><th class="num">Distance</th><th>Contact</th><th></th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr data-lat="{{ r.lat }}" data-lng="{{ r.lng }}" class="{{ 'is-empty' if not r.units }}">
+            <td><strong>{{ r.name }}</strong><br><small class="muted">{{ r.area }} · <span class="badge {{ 'badge-info' if r.type == 'Government' else 'badge-muted' }}">{{ 'Govt' if r.type == 'Government' else 'Private' }}</span>{% if r.blood_centre %} · licensed blood centre{% endif %}</small></td>
+            <td class="num"><strong class="avail-n">{{ r.units }}</strong>{% if r.expiring_soon %}<br><small class="text-danger">{{ r.expiring_soon }} expire ≤3 d</small>{% endif %}</td>
+            <td>{% for bg, n in r.groups.items()|sort %}<span class="chip chip-soft">{{ bg }} × {{ n }}</span> {% else %}<small class="muted">—</small>{% endfor %}</td>
+            <td><span class="fresh fresh-{{ r.freshness.level }}">{{ r.freshness.label }}</span></td>
+            <td class="num"><span data-distance>—</span></td>
+            <td><small>{% if r.phone %}{% for p in r.phone.split(',') %}<a href="tel:{{ p.strip() }}">{{ p.strip() }}</a><br>{% endfor %}{% else %}<span class="muted">Phone not listed</span><br>{% endif %}
+              {% if r.email %}<a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</small></td>
+            <td class="actions">
+              <a href="{{ r.maps_url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">{{ icon('map-pin') }} Directions</a>
+              <a href="{{ url_for('emergency.emergency', blood_group=filters.blood_group, component=filters.component, hospital_name=r.name) }}" class="btn btn-ghost btn-sm">{{ icon('alert') }} Request</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('layers') }} All of Mysuru: units by component and blood group</h3><span class="badge badge-soft">{{ matrix_total }} units in stock</span></header>
+      <div class="table-wrap">
+        <table class="table matrix">
+          <thead><tr><th>Component (keeps)</th>{% for bg in BLOOD_GROUPS %}<th class="num">{{ bg }}</th>{% endfor %}<th class="num">Total</th></tr></thead>
+          <tbody>
+            {% for comp, row in matrix.items() %}
+            <tr><td>{{ comp }} <small class="muted">({{ BLOOD_COMPONENTS[comp] }} d)</small></td>{% for bg in BLOOD_GROUPS %}<td class="num {{ 'zero' if not row[bg] }}">{{ row[bg] }}</td>{% endfor %}<td class="num"><strong>{{ row.values()|sum }}</strong></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">{{ icon('info') }} Have a unit code? <a href="{{ url_for('live.trace') }}">Trace it</a> from donation to patient. Distance uses your browser’s location only on this page. It is never sent to the server.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/nearby.js') }}" defer></script>
+{% endblock %}

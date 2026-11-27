@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Every Drop Counts{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+<!-- ============================== HERO ============================== -->
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true"><span class="blob blob-1"></span><span class="blob blob-2"></span><span class="grid-dots"></span></div>
+  <div class="container hero-grid">
+    <div class="hero-copy reveal">
+      <span class="eyebrow">{{ icon('heart') }} Voluntary blood donation network</span>
+      <h1>Every Drop Counts.<br><span class="text-gradient">Every Donor Matters.</span></h1>
+      <p class="lead">Find registered blood donors in your city in seconds. Search by blood group and availability, connect directly with donors who chose to share their contact, and post emergency requests when every minute matters.</p>
+      <div class="hero-cta">
+        <a href="{{ url_for('main.search') }}" class="btn btn-primary btn-lg">{{ icon('search') }} Find a Blood Donor</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-outline btn-lg">{{ icon('user-plus') }} Become a Donor</a>
+      </div>
+      <ul class="hero-points">
+        <li>{{ icon('check') }} Free &amp; open to all</li>
+        <li>{{ icon('lock') }} Privacy-first contact sharing</li>
+        <li>{{ icon('cloud') }} Cloud-ready on AWS</li>
+      </ul>
+    </div>
+
+    <div class="hero-visual reveal" aria-hidden="true">
+      <div class="orb">
+        <span class="ring ring-1"></span><span class="ring ring-2"></span>
+        <svg class="hero-drop" viewBox="0 0 200 240">
+          <defs>
+            <linearGradient id="dropFill" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#F43F5E"/><stop offset="1" stop-color="#B91C1C"/>
+            </linearGradient>
+            <linearGradient id="dropShine" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M100 8C100 8 22 96 22 150a78 78 0 0 0 156 0C178 96 100 8 100 8z" fill="url(#dropFill)"/>
+          <path d="M62 120c6-22 22-44 30-56" stroke="url(#dropShine)" stroke-width="12" stroke-linecap="round" fill="none"/>
+          <path class="pulse-line" d="M40 160h30l10-22 16 44 14-34 8 12h42" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="float-card fc-1 glass">
+        <span class="fc-icon fc-red">{{ icon('droplet') }}</span>
+        <div><strong>8 blood groups</strong><small>A, B, AB, O · Rh +/−</small></div>
+      </div>
+      <div class="float-card fc-2 glass">
+        <span class="fc-icon fc-green">{{ icon('map-pin') }}</span>
+        <div><strong>City-based search</strong><small>Donors near the hospital</small></div>
+      </div>
+      <div class="float-card fc-3 glass">
+        <span class="fc-icon fc-amber">{{ icon('shield') }}</span>
+        <div><strong>Admin-reviewed</strong><small>Emergency requests</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== STATS ============================== -->
+<section class="stats-section">
+  <div class="container">
+    <div class="stats-card glass reveal">
+      <div class="stat">
+        <span class="stat-icon">{{ icon('users') }}</span>
+        <strong data-count="{{ stats.donors }}">{{ stats.donors }}</strong>
+        <span>Registered Donors</span>
+      </div>
+      <div class="stat">
+        <span class="stat-icon">{{ icon('droplet') }}</span>
+        <strong data-count="{{ stats.blood_groups }}">{{ stats.blood_groups }}</strong>
+        <span>Blood Groups</span>
+      </div>
+      <div class="stat">
+        <span class="stat-icon">{{ icon('building') }}</span>
+        <strong data-count="{{ stats.cities }}">{{ stats.cities }}</strong>
+        <span>Cities Covered</span>
+      </div>
+      <div class="stat">
+        <span class="stat-icon">{{ icon('heart') }}</span>
+        <strong data-count="{{ stats.connections }}">{{ stats.connections }}</strong>
+        <span>Successful Connections</span>
+      </div>
+    </div>
+    <p class="stats-note">Live figures from the database · “Successful connections” counts emergency requests marked fulfilled by an administrator · {{ stats.available }} donors currently available.</p>
+  </div>
+</section>
+
+<!-- ============================== HOW IT WORKS ============================== -->
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">{{ icon('activity') }} How it works</span>
+      <h2>From search to support in three simple steps</h2>
+      <p>Designed for speed during stressful moments – no app install, no paperwork.</p>
+    </div>
+    <div class="steps">
+      <article class="step-card reveal">
+        <span class="step-num">01</span>
+        <span class="feature-icon">{{ icon('user-plus') }}</span>
+        <h3>Register as a donor</h3>
+        <p>Create a secure profile with your blood group, city and availability. You decide whether your contact details are visible.</p>
+      </article>
+      <article class="step-card reveal">
+        <span class="step-num">02</span>
+        <span class="feature-icon">{{ icon('search') }}</span>
+        <h3>Search by group &amp; city</h3>
+        <p>Patients and families filter donors by blood group, city and availability – with an option to include compatible groups.</p>
+      </article>
+      <article class="step-card reveal">
+        <span class="step-num">03</span>
+        <span class="feature-icon">{{ icon('phone') }}</span>
+        <h3>Connect directly</h3>
+        <p>Logged-in users reach consenting donors by phone or email. Emergency requests are reviewed by an administrator.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== ABOUT / WHY ============================== -->
+<section class="section section-tint" id="about">
+  <div class="container about-grid">
+    <div class="about-copy reveal">
+      <span class="eyebrow">{{ icon('info') }} About the platform</span>
+      <h2>Why choose Online Blood Donor Finder?</h2>
+      <p>Hospitals and families often rely on scattered phone calls and social-media posts to find donors. We bring registered, willing donors into one searchable, secure and scalable platform – built on cloud infrastructure so it stays responsive when demand spikes.</p>
+      <a href="{{ url_for('main.search') }}" class="btn btn-primary">Start searching {{ icon('arrow-right') }}</a>
+    </div>
+    <div class="feature-grid">
+      <article class="feature-card reveal">
+        <span class="feature-icon">{{ icon('zap') }}</span>
+        <h3>Instant search</h3>
+        <p>Indexed MySQL queries return matching donors in milliseconds.</p>
+      </article>
+      <article class="feature-card reveal">
+        <span class="feature-icon">{{ icon('lock') }}</span>
+        <h3>Privacy by design</h3>
+        <p>Contact details only for logged-in users and consenting donors.</p>
+      </article>
+      <article class="feature-card reveal">
+        <span class="feature-icon">{{ icon('shield') }}</span>
+        <h3>Secure accounts</h3>
+        <p>Hashed passwords, CSRF protection and role-based access.</p>
+      </article>
+      <article class="feature-card reveal">
+        <span class="feature-icon">{{ icon('cloud') }}</span>
+        <h3>Cloud scalable</h3>
+        <p>Stateless app tier for EC2 Auto Scaling behind a load balancer.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== SDG 11 ============================== -->
+<section class="section" id="sdg">
+  <div class="container">
+    <div class="sdg-card reveal">
+      <div class="sdg-badge">
+        <span class="sdg-num">11</span>
+        <span>SUSTAINABLE<br>CITIES AND<br>COMMUNITIES</span>
+      </div>
+      <div class="sdg-copy">
+        <span class="eyebrow eyebrow-light">{{ icon('globe') }} SDG alignment</span>
+        <h2>Building resilient, inclusive and connected cities</h2>
+        <p>UN Sustainable Development Goal 11 calls for safe, resilient and inclusive cities. Access to emergency healthcare is a core part of that resilience. This platform strengthens community health networks by:</p>
+        <ul class="sdg-list">
+          <li>{{ icon('check') }} Turning neighbours into a ready, searchable donor network</li>
+          <li>{{ icon('check') }} Reducing delays in emergency blood sourcing within a city</li>
+          <li>{{ icon('check') }} Making a public-good service available to everyone, free of cost</li>
+          <li>{{ icon('check') }} Using elastic cloud infrastructure that scales with urban demand</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== TESTIMONIALS ============================== -->
+<section class="section section-tint">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">{{ icon('quote') }} Voices</span>
+      <h2>What people could say</h2>
+      <p><span class="badge badge-warn">Sample testimonials</span> These are illustrative examples written for this demo – not real user reviews.</p>
+    </div>
+    <div class="testimonials">
+      {% for t in [
+        ('A sample donor', 'Registered donor (sample)', 'Updating my availability takes one tap, and I only share my number when I want to. It feels safe to help.'),
+        ('A sample family member', 'Patient attendant (sample)', 'Filtering by blood group and city meant we were calling the right people within minutes instead of hours.'),
+        ('A sample coordinator', 'Hospital volunteer (sample)', 'Emergency requests are clearly marked as unverified until reviewed, which keeps information honest.')
+      ] %}
+      <figure class="testimonial-card reveal">
+        <div class="stars" aria-label="Sample rating">{% for _ in range(5) %}{{ icon('star') }}{% endfor %}</div>
+        <blockquote>“{{ t[2] }}”</blockquote>
+        <figcaption>
+          <span class="avatar">{{ t[0][2]|upper }}</span>
+          <span><strong>{{ t[0] }}</strong><small>{{ t[1] }}</small></span>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CTA ============================== -->
+<section class="section">
+  <div class="container">
+    <div class="cta-banner reveal">
+      <div>
+        <h2>Someone near you may need your blood type today.</h2>
+        <p>Join the donor network in under two minutes. You can pause your availability at any time.</p>
+      </div>
+      <div class="cta-actions">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg">{{ icon('user-plus') }} Become a Donor</a>
+        <a href="{{ url_for('emergency.emergency') }}" class="btn btn-ghost-light btn-lg">{{ icon('alert') }} Emergency Request</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+<p class="error-text" data-error-for="{{ name }}">{{ errors.get(name, '') if errors else '' }}</p>
+{%- endmacro %}
+
+{% macro invalid(errors, name) -%}{% if errors and errors.get(name) %} is-invalid{% endif %}{%- endmacro %}
+
+{% macro checked(form, name, default=True) -%}
+{%- set v = form.get(name) if form else None -%}
+{%- if (not form and default) or v in ('1', 'on', 1, True) %}checked{% endif -%}
+{%- endmacro %}
+
+{% macro avail_badge(value) -%}
+{% if value == 'Available' %}<span class="badge badge-success"><span class="dot"></span>Available</span>
+{% else %}<span class="badge badge-muted"><span class="dot"></span>Unavailable</span>{% endif %}
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set cls = {'Unverified': 'badge-warn', 'Verified': 'badge-info', 'Fulfilled': 'badge-success', 'Rejected': 'badge-muted'}[status] %}
+<span class="badge {{ cls }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro urgency_badge(level) -%}
+{% set cls = {'Critical': 'badge-danger', 'High': 'badge-warn', 'Moderate': 'badge-info'}[level] %}
+<span class="badge {{ cls }}">{% if level == 'Critical' %}<span class="dot pulse"></span>{% endif %}{{ level }}</span>
+{%- endmacro %}
+
+{# Donor profile fields shared by the donor dashboard and the admin edit page #}
+{#- Town picker for the service area (Mysuru district). Server-side validation
+    enforces the same list, so a hand-edited form can't add other cities. -#}
+{% macro city_select(selected='', errors=None, any_label=None, required=True) -%}
+  <select id="city" name="city" class="input{{ invalid(errors, 'city') }}" {% if required %}required data-error="Choose your town in Mysuru district."{% endif %}>
+    {% if any_label %}<option value="">{{ any_label }}</option>{% else %}<option value="" disabled {% if not selected %}selected{% endif %}>Choose a town in Mysuru district</option>{% endif %}
+    {% for t in KA_CITIES %}<option value="{{ t }}" {% if selected == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+{%- endmacro %}
+
+{% macro donor_fields(form, errors) -%}
+<div class="form-grid">
+  <div class="field">
+    <label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" type="text" class="input{{ invalid(errors, 'full_name') }}" value="{{ form.get('full_name', '') }}"
+           required minlength="2" maxlength="100" pattern="[A-Za-z][A-Za-z .'\-]{1,99}" data-error="Use 2-100 letters (spaces, dots, apostrophes and hyphens allowed).">
+    {{ field_error(errors, 'full_name') }}
+  </div>
+  <div class="field">
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" class="input{{ invalid(errors, 'email') }}" value="{{ form.get('email', '') }}" required maxlength="120" data-error="Enter a valid email address.">
+    {{ field_error(errors, 'email') }}
+  </div>
+  <div class="field">
+    <label for="age">Age</label>
+    <input id="age" name="age" type="number" class="input{{ invalid(errors, 'age') }}" value="{{ form.get('age', '') }}" required min="18" max="65" data-error="Donors must be between 18 and 65 years old.">
+    {{ field_error(errors, 'age') }}
+  </div>
+  <div class="field">
+    <label for="gender">Gender</label>
+    <select id="gender" name="gender" class="input{{ invalid(errors, 'gender') }}" required data-error="Select a gender.">
+      <option value="">Select gender</option>
+      {% for gnd in GENDERS %}<option value="{{ gnd }}" {% if form.get('gender') == gnd %}selected{% endif %}>{{ gnd }}</option>{% endfor %}
+    </select>
+    {{ field_error(errors, 'gender') }}
+  </div>
+  <div class="field">
+    <label for="blood_group">Blood group</label>
+    <select id="blood_group" name="blood_group" class="input{{ invalid(errors, 'blood_group') }}" required data-error="Select a valid blood group.">
+      <option value="">Select blood group</option>
+      {% for bg in BLOOD_GROUPS %}<option value="{{ bg }}" {% if form.get('blood_group') == bg %}selected{% endif %}>{{ bg }}</option>{% endfor %}
+    </select>
+    {{ field_error(errors, 'blood_group') }}
+  </div>
+  <div class="field">
+    <label for="phone">Phone number</label>
+    <input id="phone" name="phone" type="tel" class="input{{ invalid(errors, 'phone') }}" value="{{ form.get('phone', '') }}" required pattern="\+?[0-9\s\-]{10,18}" data-error="Enter a valid phone number (10-14 digits, optional +)." placeholder="e.g. 9876543210">
+    {{ field_error(errors, 'phone') }}
+  </div>
+  <div class="field">
+    <label for="city">Town (Mysuru district)</label>
+    {{ city_select(form.get('city', ''), errors) }}
+    {{ field_error(errors, 'city') }}
+  </div>
+  <div class="field">
+    <label for="availability">Availability</label>
+    <select id="availability" name="availability" class="input{{ invalid(errors, 'availability') }}" required>
+      {% for a in AVAILABILITY %}<option value="{{ a }}" {% if form.get('availability') == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+    {{ field_error(errors, 'availability') }}
+  </div>
+  <label class="check span-2">
+    <input type="checkbox" name="share_contact" value="1" {{ checked(form, 'share_contact') }}>
+    <span>Share contact details (phone &amp; email) with logged-in users searching for donors</span>
+  </label>
+</div>
+{%- endmacro %}

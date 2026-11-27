@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, urgency_badge, status_badge with context %}
+{% block title %}{{ staff.hospital_name }} · Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('hospital') }} Hospital blood bank</span>
+    <h1>{{ staff.hospital_name }}</h1>
+    <p>Signed in as {{ staff.staff_name }} · {{ staff.email }}.
+      {% if last %}Stock last confirmed <strong>{{ last.last_confirmed.strftime('%d %b %Y, %H:%M') }}</strong> by {{ last.confirmed_by }}.{% else %}<strong>Stock has never been confirmed. Please update it below.</strong>{% endif %}</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <article class="panel">
+      <header class="panel-head"><h3>{{ icon('droplet') }} Units of blood at this hospital</h3></header>
+      <p class="muted small">Enter how many units of each blood group you hold <strong>right now</strong> and press <strong>Save stock</strong>. Leave the numbers unchanged and press it to confirm the stock is current. The public site shows when you last confirmed. Lower numbers mark the nearest-expiry units as used; higher numbers add new units (collected today).</p>
+      <nav class="tabs tabs-sm" aria-label="Component">
+        {% for c, total in all_levels.items() %}
+        <a href="{{ url_for('hospital.dashboard', component=c) }}" class="tab {% if c == component %}active{% endif %}">{{ c }} <span class="badge badge-muted">{{ total }}</span></a>
+        {% endfor %}
+      </nav>
+      <form method="post" action="{{ url_for('hospital.update_stock') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="component" value="{{ component }}">
+        <p class="small"><strong>{{ component }}</strong>: keeps {{ BLOOD_COMPONENTS[component] }} days.</p>
+        <div class="stock-grid">
+          {% for bg, n in levels.items() %}
+          {% set s = by_group.get(bg) %}
+          <label class="stock-card {{ 'is-zero' if not n }}">
+            <span class="chip">{{ bg }}</span>
+            <input type="number" name="level_{{ bg }}" value="{{ n }}" min="0" max="999" class="input stock-input" aria-label="Units of {{ bg }} {{ component }}">
+            <small class="muted">{% if s and s.expiring_in_7_days|int %}{{ s.expiring_in_7_days|int }} expiring ≤7 days{% else %}units available{% endif %}</small>
+          </label>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary">{{ icon('check') }} Save stock / confirm it is current</button>
+      </form>
+    </article>
+
+    {% if alerts %}
+    <article class="panel panel-danger dash-section">
+      <header class="panel-head"><h3>{{ icon('clock') }} Expiring within 3 days</h3></header>
+      {% for a in alerts %}
+      <div class="queue-row">
+        <div><strong>{{ a.units }} × {{ a.blood_group }} {{ a.component }}</strong> · expires {{ a.expires_on.strftime('%d %b') }}</div>
+        <div>{% for s in a.suggestions %}<span class="badge badge-info">Could go to request #{{ s.request_id }} at {{ s.hospital_name }} ({{ s.urgency }})</span> {% else %}<small class="muted">Use first (it is issued first automatically)</small>{% endfor %}</div>
+      </div>
+      {% endfor %}
+    </article>
+    {% endif %}
+
+    <div class="dash-grid dash-section">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('heart') }} Donations to verify here</h3></header>
+        {% for d in pending %}
+        <div class="queue-row">
+          <div><strong>#{{ d.id }} · {{ d.donor_code }}</strong> · {{ d.units }} unit{{ '' if d.units == 1 else 's' }} of {{ d.blood_group }} on {{ d.donation_date.strftime('%d %b') }}<br>
+            <small class="muted">{% if d.request_id %}For request #{{ d.request_id }} ({{ d.patient_name }}){% else %}To the blood bank{% endif %}</small></div>
+          <div class="queue-actions">
+            <form method="post" action="{{ url_for('hospital.review_donation', donation_id=d.id, action='verify') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary btn-sm">{{ icon('check') }} Verify</button></form>
+            <form method="post" action="{{ url_for('hospital.review_donation', donation_id=d.id, action='reject') }}" data-confirm="Reject donation #{{ d.id }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm">Reject</button></form>
+          </div>
+        </div>
+        {% else %}
+        <p class="muted">No donations waiting. Verified donations are added to your stock automatically.</p>
+        {% endfor %}
+      </article>
+
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('alert') }} Emergency requests at this hospital</h3></header>
+        {% for r in requests %}
+        <div class="queue-row">
+          <div><strong>#{{ r.request_id }} {{ r.patient_name }}</strong> · {{ r.blood_group }} {{ r.component }} · {{ urgency_badge(r.urgency) }} {{ status_badge(r.status) }}<br>
+            <small class="muted">{{ r.units_received|int }} of {{ r.units_needed }} units received · {{ r.units_still_needed|int }} still needed{% if r.units_pending_verification|int %} · {{ r.units_pending_verification|int }} awaiting verification{% endif %}</small></div>
+          <div class="queue-actions">
+            {% if r.units_still_needed|int %}
+            <form method="post" action="{{ url_for('hospital.issue') }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_id" value="{{ r.request_id }}">
+              <input type="number" name="units" min="1" max="{{ r.units_still_needed|int }}" value="{{ r.units_still_needed|int }}" class="input input-sm" aria-label="Units to issue">
+              <button class="btn btn-primary btn-sm">Issue</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('hospital.request_status', request_id=r.request_id) }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="status" class="input input-sm" aria-label="Status">{% for s in ['Unverified', 'Verified', 'Fulfilled', 'Rejected'] %}<option {% if r.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+              <button class="btn btn-ghost btn-sm">Save</button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <p class="muted">No open requests at this hospital.</p>
+        {% endfor %}
+      </article>
+    </div>
+
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('clock') }} Stock updates from this hospital</h3></header>
+      <ul class="activity-list">
+        {% for c in checkins %}
+        <li><time>{{ c.created_at.strftime('%d %b %Y, %H:%M') }}</time><span>{{ c.changes }} · total {{ c.units_total }} units</span><span class="badge badge-muted">{{ c.confirmed_by }}</span></li>
+        {% else %}
+        <li class="muted">No stock updates yet.</li>
+        {% endfor %}
+      </ul>
+    </article>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, donor_fields with context %}
+{% block title %}Edit Donor{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <a href="{{ url_for('admin.dashboard', tab='donors') }}" class="back-link">← Back to donors</a>
+    <article class="panel panel-narrow">
+      <header class="panel-head">
+        <h3>{{ icon('edit') }} Edit donor #{{ donor.id }}</h3>
+        {% if donor.is_test_data %}<span class="badge badge-outline">Test data</span>{% endif %}
+      </header>
+      <form method="post" action="{{ url_for('admin.edit_donor', donor_id=donor.id) }}" novalidate data-validate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ donor_fields(form, errors) }}
+        <div class="form-actions">
+          <a href="{{ url_for('admin.dashboard', tab='donors') }}" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-primary">{{ icon('check') }} Save donor</button>
+        </div>
+      </form>
+    </article>
+  </div>
+</section>
+{% endblock %}

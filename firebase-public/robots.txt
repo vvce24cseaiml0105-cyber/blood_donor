@@ -1,0 +1,5 @@
+# Firebase Hosting needs a public folder. Every page is served by the Flask
+# app on Cloud Run (see firebase.json "rewrites"), so keep index.html OUT of
+# this folder - a file here would be served instead of the app.
+User-agent: *
+Allow: /

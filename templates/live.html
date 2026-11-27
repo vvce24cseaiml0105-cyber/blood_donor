@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Live Donation Log{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow"><span class="dot pulse"></span> Live · updates every {{ refresh }} seconds</span>
+    <h1>Live blood status &amp; donation log</h1>
+    <p>Every donation, verification and emergency request is recorded the moment it happens and shown here within seconds. Portals such as e-RaktKosh rely on blood banks updating their figures, often only once a day.</p>
+  </div>
+</section>
+
+<section class="section section-tight" id="live-root" data-api="{{ url_for('live.api_live') }}" data-refresh="{{ refresh }}">
+  <div class="container">
+    <div class="live-status">
+      <span id="live-state" class="badge badge-success"><span class="dot"></span> Live</span>
+      <span class="muted small">Last updated <strong id="live-updated">{{ now.strftime('%H:%M:%S') }}</strong> (<span id="live-ago">0</span> s ago)</span>
+      <span id="live-chain" class="badge {{ 'badge-success' if chain.ok else 'badge-danger' }}">
+        {{ icon('shield') }}
+        <span id="live-chain-text">{% if chain.ok %}Log integrity verified · {{ chain.entries }} entries{% else %}Log integrity FAILED at entry #{{ chain.broken_at }}{% endif %}</span>
+      </span>
+    </div>
+
+    <div class="live-kpis">
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('droplet') }}</span><div><small>Units of blood in stock</small><strong data-kpi="units_total">{{ snapshot.units_total }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('alert') }}</span><div><small>Open emergency requests</small><strong data-kpi="open_requests">{{ snapshot.open_requests }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('zap') }}</span><div><small>Critical</small><strong data-kpi="critical">{{ snapshot.critical }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('heart') }}</span><div><small>Donations recorded today</small><strong data-kpi="donations_today">{{ snapshot.donations_today }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('clock') }}</span><div><small>Awaiting verification</small><strong data-kpi="pending">{{ snapshot.pending }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('check-circle') }}</span><div><small>Verified donations</small><strong data-kpi="verified">{{ snapshot.verified }}</strong></div></div>
+    </div>
+
+    <div class="live-grid">
+      <div class="panel">
+        <header class="panel-head"><h3>{{ icon('droplet') }} Donors available &amp; units in stock</h3></header>
+        <div class="live-groups">
+          {% for bg, n in snapshot.available.items() %}
+          <a class="live-group {{ 'is-zero' if not n }}" href="{{ url_for('main.search', blood_group=bg, availability='Available') }}">
+            <span class="chip">{{ bg }}</span><strong data-group="{{ bg }}">{{ n }}</strong><small>donors available</small>
+            <span class="units"><span data-units="{{ bg }}">{{ snapshot.units[bg] }}</span> units in stock</span>
+          </a>
+          {% endfor %}
+        </div>
+        <p class="muted small">Changes the moment a donor updates availability, a donation is verified (adds 1 unit) or units are issued to a request. Expired units (older than 35 days) stop counting automatically.</p>
+      </div>
+
+      <div class="panel">
+        <header class="panel-head"><h3>{{ icon('activity') }} Public activity log</h3></header>
+        <ol class="live-feed" id="live-feed" data-last-id="{{ events[0].id if events else 0 }}">
+          {% for e in events %}
+          <li class="live-event ev-{{ e.event_type.split('.')[0] }}">
+            <time>{{ e.created_at.strftime('%d %b %Y, %H:%M:%S') }}</time>
+            <p>{{ e.summary }}</p>
+            <code title="Entry fingerprint (SHA-256)">#{{ e.id }} · {{ e.entry_hash[:12] }}</code>
+          </li>
+          {% else %}
+          <li class="live-empty muted" id="live-empty">No activity yet. New donations and requests appear here instantly.</li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+
+    <div class="panel live-how">
+      <header class="panel-head"><h3>{{ icon('shield') }} How the log stays honest</h3></header>
+      <div class="live-how-grid">
+        <div><strong>Recorded instantly</strong><p>Logins, donations, verifications, requests and availability changes are written as they happen.</p></div>
+        <div><strong>Chained fingerprints</strong><p>Each entry contains a SHA-256 fingerprint of the entry before it. Editing or deleting any past entry breaks the chain, and the badge above turns red.</p></div>
+        <div><strong>Verified by a hospital or admin</strong><p>A donation shows <em>awaiting verification</em> until an administrator acting for the hospital or blood bank confirms or rejects it.</p></div>
+        <div><strong>Private by default</strong><p>The public log uses donor IDs such as D-0007 and patient initials. Logins appear only in the donor’s own history and the admin audit.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/live.js') }}" defer></script>
+{% endblock %}

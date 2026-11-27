@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avail_badge, urgency_badge, status_badge, donor_fields with context %}
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<section class="dash-hero">
+  <div class="container dash-hero-inner">
+    <div class="dash-identity">
+      <span class="blood-badge blood-badge-lg">{{ donor.blood_group }}</span>
+      <div>
+        <p class="muted">Donor dashboard</p>
+        <h1>Hello, {{ donor.full_name.split(' ')[0] if not donor.full_name.startswith('Test Donor') else donor.full_name }}</h1>
+        <p class="dash-sub">{{ icon('map-pin') }} {{ donor.city }} · Member since {{ donor.member_since.strftime('%b %Y') }}
+          {% if donor.is_test_data %}<span class="badge badge-outline">Test data</span>{% endif %}</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('donor.update_availability') }}" class="availability-toggle glass">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <strong>Availability</strong>
+        <small>{{ 'Visible as ready to donate' if donor.availability == 'Available' else 'Hidden from "available" searches' }}</small>
+      </div>
+      <input type="hidden" name="availability" value="{{ 'Unavailable' if donor.availability == 'Available' else 'Available' }}">
+      <button type="submit" class="switch {% if donor.availability == 'Available' %}on{% endif %}" role="switch"
+              aria-checked="{{ 'true' if donor.availability == 'Available' else 'false' }}"
+              aria-label="Toggle availability (currently {{ donor.availability }})"><span></span></button>
+    </form>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <nav class="tabs" aria-label="Dashboard sections">
+      {% for key, label, ic in [('overview','Overview','grid'),('profile','Edit profile','edit'),('donations','Donations','heart'),('account','Account','sliders')] %}
+      <a href="{{ url_for('donor.dashboard', tab=key) }}" class="tab {% if tab == key %}active{% endif %}">{{ icon(ic) }} {{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if tab == 'overview' %}
+    <div class="kpi-grid">
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('droplet') }}</span><div><small>Blood group</small><strong>{{ donor.blood_group }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('heart') }}</span><div><small>Total donations</small><strong>{{ donor.total_donations }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('calendar') }}</span><div><small>Last donation</small><strong>{{ donor.last_donation_date.strftime('%d %b %Y') if donor.last_donation_date else '—' }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('activity') }}</span><div><small>Status</small><strong>{{ donor.availability }}</strong></div></div>
+    </div>
+
+    <div class="dash-grid">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('user') }} My profile</h3><a href="{{ url_for('donor.dashboard', tab='profile') }}" class="btn btn-ghost btn-sm">{{ icon('edit') }} Edit</a></header>
+        <dl class="profile-list">
+          <div><dt>Full name</dt><dd>{{ donor.full_name }}</dd></div>
+          <div><dt>Email</dt><dd>{{ donor.email }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ donor.phone }}</dd></div>
+          <div><dt>Age / Gender</dt><dd>{{ donor.age }} · {{ donor.gender }}</dd></div>
+          <div><dt>City</dt><dd>{{ donor.city }}</dd></div>
+          <div><dt>Availability</dt><dd>{{ avail_badge(donor.availability) }}</dd></div>
+          <div><dt>Contact sharing</dt><dd>{% if donor.share_contact %}<span class="badge badge-success">Shared with logged-in users</span>{% else %}<span class="badge badge-muted">Private</span>{% endif %}</dd></div>
+        </dl>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('calendar') }} Donation information</h3></header>
+        {% if eligible_on and eligible_on > today %}
+          <div class="eligibility wait">
+            <strong>Next suggested donation: {{ eligible_on.strftime('%d %b %Y') }}</strong>
+            <small>{{ (eligible_on - today).days }} days to go, based on a common {{ gap_days }}-day whole-blood interval.</small>
+          </div>
+        {% else %}
+          <div class="eligibility ok">
+            <strong>{{ icon('check-circle') }} You may be due to donate again</strong>
+            <small>Based on a general {{ gap_days }}-day interval since your last recorded donation.</small>
+          </div>
+        {% endif %}
+        <p class="muted small">{{ icon('info') }} Guidance only – not medical advice. The blood bank confirms eligibility (haemoglobin, weight, health) at every donation.</p>
+        <ul class="tips">
+          <li>{{ icon('check') }} Eat a healthy meal and drink plenty of water beforehand.</li>
+          <li>{{ icon('check') }} Carry a photo ID to the blood bank.</li>
+          <li>{{ icon('check') }} Rest for 10–15 minutes after donating.</li>
+        </ul>
+      </article>
+
+      <article class="panel span-2">
+        <header class="panel-head"><h3>{{ icon('alert') }} Open {{ donor.blood_group }} emergency requests</h3><a href="{{ url_for('emergency.emergency', blood_group=donor.blood_group) }}" class="btn btn-ghost btn-sm">View all</a></header>
+        {% if open_requests %}
+        <ul class="mini-requests">
+          {% for r in open_requests %}
+          <li>
+            <span class="blood-badge blood-badge-sm">{{ r.blood_group }}</span>
+            <div><strong>{{ r.hospital_name }}</strong><small>{{ r.city }} · needed by {{ r.required_date.strftime('%d %b') }}</small></div>
+            {{ urgency_badge(r.urgency) }} {{ status_badge(r.status) }}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted">No open requests for {{ donor.blood_group }} right now.</p>
+        {% endif %}
+      </article>
+    </div>
+
+    {% elif tab == 'profile' %}
+    <article class="panel panel-narrow">
+      <header class="panel-head"><h3>{{ icon('edit') }} Update personal information</h3></header>
+      <form method="post" action="{{ url_for('donor.update_profile') }}" novalidate data-validate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ donor_fields(form, errors) }}
+        <div class="form-actions">
+          <a href="{{ url_for('donor.dashboard') }}" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-primary">{{ icon('check') }} Save changes</button>
+        </div>
+      </form>
+    </article>
+
+    {% elif tab == 'donations' %}
+    <div class="dash-grid">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('heart') }} Record a donation</h3></header>
+        <p class="muted">Donated? Record where and for whom. It appears instantly in the public <a href="{{ url_for('live.live') }}">live log</a> as donor <strong>{{ donor_code }}</strong> (your name is not shown), and stays <em>Pending</em> until the hospital or an administrator verifies it.</p>
+        <form method="post" action="{{ url_for('donor.log_donation') }}" novalidate data-validate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="donation_date">Donation date</label>
+            <input id="donation_date" name="donation_date" type="date" class="input" required max="{{ today_iso }}" data-error="Select a valid date (not in the future).">
+            <p class="error-text" data-error-for="donation_date"></p>
+          </div>
+          <div class="field">
+            <label for="hospital_name">Hospital or blood bank</label>
+            <input id="hospital_name" name="hospital_name" type="text" class="input" list="ka-hospitals" required maxlength="150" autocomplete="off" placeholder="e.g. K.R. Hospital" data-error="Enter where you donated.">
+            <p class="error-text" data-error-for="hospital_name"></p>
+          </div>
+          <div class="field">
+            <label for="units">Units donated</label>
+            <select id="units" name="units" class="input">
+              <option value="1">1 unit: standard whole-blood donation</option>
+              <option value="2">2 units: double red-cell (apheresis) donation</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="request_id">Donated for</label>
+            <select id="request_id" name="request_id" class="input">
+              <option value="">General donation to the blood bank</option>
+              {% for r in helpable_requests %}
+              <option value="{{ r.id }}">Request #{{ r.id }} · {{ r.blood_group }} · {{ r.hospital_name }} · {{ r.urgency }} · {{ r.units_received|int }}/{{ r.units_needed }} units received</option>
+              {% endfor %}
+            </select>
+            <p class="muted small">Lists open emergency requests your {{ donor.blood_group }} blood can generally help.</p>
+          </div>
+          <button type="submit" class="btn btn-primary">{{ icon('check') }} Save donation</button>
+        </form>
+      </article>
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('chart') }} Your impact</h3></header>
+        <div class="impact">
+          <strong>{{ units.units_recorded|int if units else 0 }}</strong>
+          <span>unit{{ '' if units and units.units_recorded|int == 1 else 's' }} of blood donated</span>
+        </div>
+        <p class="muted small">{{ units.units_verified|int if units else 0 }} verified by a hospital or administrator · {{ donor.total_donations }} donation{{ 's' if donor.total_donations != 1 }} on record in total.</p>
+        <p class="muted small">Each whole-blood donation can be separated into components that may help several patients.</p>
+        <dl class="profile-list">
+          <div><dt>Last donation</dt><dd>{{ donor.last_donation_date.strftime('%d %b %Y') if donor.last_donation_date else 'Not recorded' }}</dd></div>
+          <div><dt>Suggested next</dt><dd>{{ eligible_on.strftime('%d %b %Y') if eligible_on else 'Any time (no record)' }}</dd></div>
+          <div><dt>Public donor ID</dt><dd><code>{{ donor_code }}</code></dd></div>
+        </dl>
+      </article>
+    </div>
+
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('calendar') }} My donation history</h3></header>
+      {% if donations %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>#</th><th>Date</th><th class="num">Units</th><th>Hospital</th><th>Given to</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for d in donations %}
+            <tr>
+              <td>{{ d.id }}</td>
+              <td>{{ d.donation_date.strftime('%d %b %Y') }}</td>
+              <td class="num">{{ d.units }}</td>
+              <td>{{ d.hospital_name }}</td>
+              <td>{% if d.request_id %}Request #{{ d.request_id }} ({{ d.request_group }}, patient {{ d.patient_name }}){% elif d.patient_name %}{{ d.patient_name }}{% else %}Blood bank{% endif %}</td>
+              <td><span class="badge {{ {'Verified': 'badge-success', 'Rejected': 'badge-danger'}.get(d.status, 'badge-warn') }}">{{ d.status }}</span>
+                {% if d.verified_at %}<small class="muted">{{ d.verified_at.strftime('%d %b, %H:%M') }}</small>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">No donations recorded yet.</p>
+      {% endif %}
+    </article>
+
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('shield') }} My activity log</h3><a href="{{ url_for('live.live') }}" class="btn btn-ghost btn-sm">{{ icon('activity') }} Public live log</a></header>
+      <p class="muted small">Everything recorded about your account, including logins. Only you and administrators can see the private entries.</p>
+      <ul class="activity-list">
+        {% for a in activity %}
+        <li><time>{{ a.created_at.strftime('%d %b %Y, %H:%M:%S') }}</time><span>{{ a.summary }}</span>
+          <span class="badge {{ 'badge-info' if a.is_public else 'badge-muted' }}">{{ 'Public' if a.is_public else 'Private' }}</span></li>
+        {% else %}
+        <li class="muted">No activity recorded yet.</li>
+        {% endfor %}
+      </ul>
+    </article>
+
+    {% elif tab == 'account' %}
+    <div class="dash-grid">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('lock') }} Change password</h3></header>
+        <form method="post" action="{{ url_for('donor.change_password') }}" novalidate data-validate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="current_password">Current password</label>
+            <input id="current_password" name="current_password" type="password" class="input" required autocomplete="current-password" data-error="Enter your current password.">
+            <p class="error-text" data-error-for="current_password"></p>
+          </div>
+          <div class="field">
+            <label for="password">New password</label>
+            <input id="password" name="password" type="password" class="input" required minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,128}" autocomplete="new-password" data-strength="#pw-strength" data-error="At least 8 characters with a letter and a number.">
+            <div class="strength" id="pw-strength"><span></span></div>
+            <p class="error-text" data-error-for="password"></p>
+          </div>
+          <div class="field">
+            <label for="confirm_password">Confirm new password</label>
+            <input id="confirm_password" name="confirm_password" type="password" class="input" required data-match="#password" autocomplete="new-password" data-error="Passwords do not match.">
+            <p class="error-text" data-error-for="confirm_password"></p>
+          </div>
+          <button type="submit" class="btn btn-primary">{{ icon('check') }} Update password</button>
+        </form>
+      </article>
+
+      <article class="panel panel-danger">
+        <header class="panel-head"><h3>{{ icon('trash') }} Delete account</h3></header>
+        <p>This permanently deletes your login and donor profile. Emergency requests you submitted stay listed but are no longer linked to you. <strong>This cannot be undone.</strong></p>
+        <form method="post" action="{{ url_for('donor.delete_account') }}" novalidate data-validate data-confirm="Permanently delete your donor account? This cannot be undone.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="del_password">Confirm with your password</label>
+            <input id="del_password" name="confirm_password" type="password" class="input" required autocomplete="current-password" data-error="Enter your password to confirm.">
+            <p class="error-text" data-error-for="confirm_password"></p>
+          </div>
+          <button type="submit" class="btn btn-danger">{{ icon('trash') }} Delete my account</button>
+        </form>
+      </article>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

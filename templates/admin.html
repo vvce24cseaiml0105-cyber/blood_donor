@@ -1,0 +1,580 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avail_badge, urgency_badge, status_badge with context %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+
+{% block content %}
+{% set t = overview.totals %}
+<section class="dash-hero">
+  <div class="container dash-hero-inner">
+    <div class="dash-identity">
+      <span class="auth-icon">{{ icon('shield') }}</span>
+      <div>
+        <p class="muted">Administration</p>
+        <h1>Admin dashboard</h1>
+        <p class="dash-sub">Signed in as {{ current_user.email }}</p>
+      </div>
+    </div>
+    {% if t.pending_requests %}
+    <a href="{{ url_for('admin.dashboard', tab='requests', status='Unverified') }}" class="pending-pill">{{ icon('alert') }} {{ t.pending_requests }} request{{ 's' if t.pending_requests != 1 }} awaiting review</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <nav class="tabs" aria-label="Admin sections">
+      {% for key, label, ic in [('overview','Overview','chart'),('donors','Donors','users'),('users','User accounts','user'),('requests','Emergency requests','alert'),('donations','Donations','heart'),('stock','Blood stock','droplet'),('hospitals','Hospitals','hospital'),('logins','Logins','log-in'),('audit','Audit log','shield'),('admins','Admins','lock')] %}
+      <a href="{{ url_for('admin.dashboard', tab=key) }}" class="tab {% if tab == key %}active{% endif %}">{{ icon(ic) }} {{ label }}</a>
+      {% endfor %}
+      <a href="{{ url_for('admin.datalog') }}" class="tab">{{ icon('grid') }} Data log</a>
+      <a href="{{ url_for('admin.export_xlsx') }}" class="tab">{{ icon('layers') }} Export to Excel</a>
+    </nav>
+
+    {% if tab == 'overview' %}
+    <div class="kpi-grid kpi-grid-5">
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('users') }}</span><div><small>Total donors</small><strong>{{ t.donors }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon kpi-green">{{ icon('check-circle') }}</span><div><small>Available now</small><strong>{{ t.available }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('building') }}</span><div><small>Cities</small><strong>{{ t.cities }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon kpi-amber">{{ icon('alert') }}</span><div><small>Pending requests</small><strong>{{ t.pending_requests }}</strong></div></div>
+      <div class="kpi-card"><span class="kpi-icon">{{ icon('user-plus') }}</span><div><small>New this week</small><strong>{{ t.new_this_week }}</strong></div></div>
+    </div>
+
+    <div class="dash-grid">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('droplet') }} Blood group distribution</h3><small class="muted">donors per group</small></header>
+        <ul class="bar-chart">
+          {% for row in overview.distribution %}
+          <li>
+            <span class="bar-label">{{ row.group }}</span>
+            <span class="bar-track"><span class="bar-fill" style="--w: {{ row.pct }}%"></span></span>
+            <span class="bar-value">{{ row.count }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('building') }} City-wise donors</h3><small class="muted">top 10</small></header>
+        {% if overview.cities %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>City</th><th class="num">Donors</th><th class="num">Available</th><th>Availability</th></tr></thead>
+            <tbody>
+              {% for c in overview.cities %}
+              {% set pct = (c.available * 100 / c.total)|round|int if c.total else 0 %}
+              <tr>
+                <td><a href="{{ url_for('admin.dashboard', tab='donors', city=c.city) }}">{{ c.city }}</a></td>
+                <td class="num">{{ c.total }}</td>
+                <td class="num">{{ c.available|int }}</td>
+                <td><span class="mini-bar"><span style="--w: {{ pct }}%"></span></span> <small class="muted">{{ pct }}%</small></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<p class="muted">No donors yet.</p>{% endif %}
+      </article>
+
+      <article class="panel span-2">
+        <header class="panel-head"><h3>{{ icon('clock') }} Recent registrations</h3><a href="{{ url_for('admin.dashboard', tab='donors') }}" class="btn btn-ghost btn-sm">All donors</a></header>
+        {% if overview.recent %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Name</th><th>Group</th><th>City</th><th>Status</th><th>Registered</th></tr></thead>
+            <tbody>
+              {% for d in overview.recent %}
+              <tr>
+                <td>{{ d.full_name }} {% if d.is_test_data %}<span class="badge badge-outline">Test</span>{% endif %}</td>
+                <td><span class="blood-badge blood-badge-sm">{{ d.blood_group }}</span></td>
+                <td>{{ d.city }}</td>
+                <td>{{ avail_badge(d.availability) }}</td>
+                <td>{{ d.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<p class="muted">No registrations yet.</p>{% endif %}
+      </article>
+    </div>
+
+    {% elif tab == 'donors' %}
+    {% set dl = donor_list %}
+    <article class="panel">
+      <form method="get" action="{{ url_for('admin.dashboard') }}" class="toolbar">
+        <input type="hidden" name="tab" value="donors">
+        <div class="input-wrap with-lead grow">
+          <span class="input-lead">{{ icon('search') }}</span>
+          <input type="search" name="q" class="input" placeholder="Search name, email or phone" value="{{ dl.filters.q }}">
+        </div>
+        <select name="blood_group" class="input" aria-label="Blood group">
+          <option value="">All groups</option>
+          {% for bg in BLOOD_GROUPS %}<option value="{{ bg }}" {% if dl.filters.blood_group == bg %}selected{% endif %}>{{ bg }}</option>{% endfor %}
+        </select>
+        <input type="text" name="city" class="input" placeholder="City" value="{{ dl.filters.city }}" aria-label="City">
+        <select name="availability" class="input" aria-label="Availability">
+          <option value="">Any status</option>
+          {% for a in AVAILABILITY %}<option value="{{ a }}" {% if dl.filters.availability == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary" type="submit">{{ icon('filter') }} Apply</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin.dashboard', tab='donors') }}">{{ icon('rotate') }} Reset</a>
+      </form>
+
+      <p class="muted small">{{ dl.total }} donor record{{ 's' if dl.total != 1 }} found</p>
+      {% if dl.rows %}
+      <div class="table-wrap">
+        <table class="table table-hover">
+          <thead><tr><th>Donor</th><th>Group</th><th>Contact</th><th>City</th><th>Age</th><th>Status</th><th>Account</th><th class="actions">Actions</th></tr></thead>
+          <tbody>
+            {% for d in dl.rows %}
+            <tr>
+              <td><strong>{{ d.full_name }}</strong>{% if d.is_test_data %} <span class="badge badge-outline">Test</span>{% endif %}<br><small class="muted">#{{ d.id }} · {{ d.gender }}</small></td>
+              <td><span class="blood-badge blood-badge-sm">{{ d.blood_group }}</span></td>
+              <td><small>{{ d.email }}<br>{{ d.phone }}</small></td>
+              <td>{{ d.city }}</td>
+              <td>{{ d.age }}</td>
+              <td>{{ avail_badge(d.availability) }}</td>
+              <td>{% if d.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-muted">Disabled</span>{% endif %}</td>
+              <td class="actions">
+                <a href="{{ url_for('admin.edit_donor', donor_id=d.id) }}" class="btn btn-ghost btn-icon" title="Edit donor" aria-label="Edit {{ d.full_name }}">{{ icon('edit') }}</a>
+                <form method="post" action="{{ url_for('admin.delete_donor', donor_id=d.id) }}" data-confirm="Delete donor '{{ d.full_name }}' and their account permanently?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-ghost btn-icon btn-icon-danger" title="Delete donor" aria-label="Delete {{ d.full_name }}">{{ icon('trash') }}</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if dl.pages > 1 %}
+      <nav class="pagination" aria-label="Pages">
+        {% set args = dict(dl.filters, tab='donors') %}
+        {% if dl.page > 1 %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.dashboard', page=dl.page - 1, **args) }}">← Prev</a>{% endif %}
+        <span>Page {{ dl.page }} of {{ dl.pages }}</span>
+        {% if dl.page < dl.pages %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.dashboard', page=dl.page + 1, **args) }}">Next →</a>{% endif %}
+      </nav>
+      {% endif %}
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">{{ icon('search') }}</span><h3>No donors match</h3><p>Try different filters.</p></div>
+      {% endif %}
+    </article>
+
+    {% elif tab == 'users' %}
+    <article class="panel">
+      <header class="panel-head"><h3>{{ icon('user') }} User accounts</h3><small class="muted">Disabled accounts cannot log in and are hidden from search</small></header>
+      <div class="table-wrap">
+        <table class="table table-hover">
+          <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Last login</th><th class="actions">Actions</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td><strong>{{ u.full_name or '—' }}</strong><br><small class="muted">{{ u.email }}</small></td>
+              <td>{% if u.role == 'admin' %}<span class="badge badge-danger">{{ icon('shield') }} Admin</span>{% else %}<span class="badge badge-soft">Donor</span>{% endif %}</td>
+              <td>{% if u.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-muted">Disabled</span>{% endif %}</td>
+              <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+              <td>{{ u.last_login_at.strftime('%d %b %Y, %H:%M') if u.last_login_at else 'Never' }}</td>
+              <td class="actions">
+                {% if u.id != current_user.id %}
+                <form method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-ghost btn-sm">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+                </form>
+                {% if u.role in ('donor', 'finder', 'hospital') %}
+                <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" data-confirm="Permanently delete {{ u.email }} and the linked donor profile?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-ghost btn-icon btn-icon-danger" title="Delete account" aria-label="Delete {{ u.email }}">{{ icon('trash') }}</button>
+                </form>
+                {% endif %}
+                {% else %}<small class="muted">You</small>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    {% elif tab == 'requests' %}
+    <article class="panel">
+      <form method="get" action="{{ url_for('admin.dashboard') }}" class="toolbar">
+        <input type="hidden" name="tab" value="requests">
+        <select name="status" class="input" data-autosubmit aria-label="Status">
+          <option value="">All statuses</option>
+          {% for s in ['Unverified', 'Verified', 'Fulfilled', 'Rejected'] %}<option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-primary" type="submit">Filter</button></noscript>
+        <p class="muted small grow">Verify only after confirming the request with the hospital. Mark <strong>Fulfilled</strong> once donors are connected – it counts toward “Successful Connections”.</p>
+      </form>
+      {% if requests %}
+      <div class="table-wrap">
+        <table class="table table-hover">
+          <thead><tr><th>Request</th><th>Group</th><th>Hospital / City</th><th>Needed by</th><th>Urgency</th><th>Status</th><th class="actions">Actions</th></tr></thead>
+          <tbody>
+            {% for r in requests %}
+            <tr>
+              <td><strong>#{{ r.id }} {{ r.patient_name }}</strong>{% if r.is_test_data %} <span class="badge badge-outline">Test</span>{% endif %}<br><small class="muted">{{ r.contact_number }}</small>
+                {% if r.additional_info %}<br><small class="muted">{{ r.additional_info|truncate(80) }}</small>{% endif %}</td>
+              <td><span class="blood-badge blood-badge-sm">{{ r.blood_group }}</span></td>
+              <td>{{ r.hospital_name }}<br><small class="muted">{{ r.city }}</small></td>
+              <td>{{ r.required_date.strftime('%d %b %Y') }}</td>
+              <td>{{ urgency_badge(r.urgency) }}</td>
+              <td>{{ status_badge(r.status) }}{% if r.verified_by_name %}<br><small class="muted">by {{ r.verified_by_name }}</small>{% endif %}</td>
+              <td class="actions">
+                <form method="post" action="{{ url_for('admin.update_request_status', request_id=r.id) }}" class="status-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="status" class="input input-sm" aria-label="Change status">
+                    {% for s in ['Unverified', 'Verified', 'Fulfilled', 'Rejected'] %}<option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-ghost btn-sm">Save</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.delete_request', request_id=r.id) }}" data-confirm="Delete request #{{ r.id }} permanently?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-ghost btn-icon btn-icon-danger" title="Delete request" aria-label="Delete request {{ r.id }}">{{ icon('trash') }}</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">{{ icon('check-circle') }}</span><h3>No requests</h3><p>Nothing to review here.</p></div>
+      {% endif %}
+    </article>
+
+    {% elif tab == 'donations' %}
+    <article class="panel">
+      <p class="muted small">Donors record their own donations. Confirm each one with the hospital or blood bank, then <strong>Verify</strong> it, or <strong>Reject</strong> it if it did not happen. Rejecting undoes it in the donor’s totals. Every decision is written to the public live log.</p>
+      {% if donations %}
+      <div class="table-wrap">
+        <table class="table table-hover">
+          <thead><tr><th>#</th><th>Donor</th><th>Date</th><th>Hospital</th><th>Given to</th><th>Status</th><th class="actions">Actions</th></tr></thead>
+          <tbody>
+            {% for d in donations %}
+            <tr>
+              <td>{{ d.id }}</td>
+              <td><strong>{{ d.full_name or 'Deleted account' }}</strong> <span class="blood-badge blood-badge-sm">{{ d.blood_group }}</span><br><small class="muted">{{ d.donor_code }}{% if d.phone %} · {{ d.phone }}{% endif %}</small></td>
+              <td>{{ d.donation_date.strftime('%d %b %Y') }}<br><small class="muted">logged {{ d.created_at.strftime('%d %b, %H:%M') }}</small></td>
+              <td>{{ d.hospital_name }}</td>
+              <td>{% if d.request_id %}Request #{{ d.request_id }}<br><small class="muted">{{ d.patient_name }} · {{ d.request_group }}</small>{% else %}Blood bank{% endif %}</td>
+              <td><span class="badge {{ {'Verified': 'badge-success', 'Rejected': 'badge-danger'}.get(d.status, 'badge-warn') }}">{{ d.status }}</span>
+                {% if d.verified_by_name %}<br><small class="muted">by {{ d.verified_by_name }}</small>{% endif %}</td>
+              <td class="actions">
+                {% if d.status == 'Pending' %}
+                <form method="post" action="{{ url_for('admin.review_donation', donation_id=d.id, action='verify') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-primary btn-sm">{{ icon('check') }} Verify</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.review_donation', donation_id=d.id, action='reject') }}" data-confirm="Reject donation #{{ d.id }}?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-ghost btn-sm">Reject</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">{{ icon('heart') }}</span><h3>No donations recorded yet</h3><p>They appear here as soon as a donor records one.</p></div>
+      {% endif %}
+    </article>
+
+    {% elif tab == 'stock' %}
+    <article class="panel">
+      <header class="panel-head">
+        <h3>{{ icon('droplet') }} Units of blood left</h3>
+        <form method="post" action="{{ url_for('admin.discard_expired_stock') }}" data-confirm="Discard all expired units?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-ghost btn-sm">{{ icon('trash') }} Discard expired</button>
+        </form>
+      </header>
+      <div class="stock-grid">
+        {% for bg, s in stock_summary.items() %}
+        <div class="stock-card {{ 'is-zero' if not s.available }}">
+          <span class="chip">{{ bg }}</span>
+          <strong>{{ s.available }}</strong><small>unit{{ '' if s.available == 1 else 's' }} left</small>
+          <small class="muted">{% if s.expiring %}{{ s.expiring }} expiring ≤7 days · {% endif %}{{ s.issued }} issued{% if s.expired %} · <span class="text-danger">{{ s.expired }} expired</span>{% endif %}</small>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="muted small">1 unit ≈ 350–450 ml of whole blood, usable for {{ shelf_days }} days. A verified donation adds 1 unit automatically, at the hospital where it was given. Component shelf lives: {% for c, d in BLOOD_COMPONENTS.items() %}{{ c }} {{ d }} d{{ '' if loop.last else ' · ' }}{% endfor %}.</p>
+      <div class="table-wrap">
+        <table class="table matrix">
+          <thead><tr><th>Component</th>{% for bg in BLOOD_GROUPS %}<th class="num">{{ bg }}</th>{% endfor %}<th class="num">Total</th></tr></thead>
+          <tbody>
+            {% for comp, row in matrix.items() %}
+            <tr><td>{{ comp }}</td>{% for bg in BLOOD_GROUPS %}<td class="num {{ 'zero' if not row[bg] }}">{{ row[bg] }}</td>{% endfor %}<td class="num"><strong>{{ row.values()|sum }}</strong></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    {% if alerts %}
+    <article class="panel panel-danger dash-section">
+      <header class="panel-head"><h3>{{ icon('clock') }} Expiring within 3 days: use or transfer before they are wasted</h3></header>
+      {% for a in alerts %}
+      <div class="queue-row">
+        <div><strong>{{ a.units }} unit{{ '' if a.units == 1 else 's' }} of {{ a.blood_group }} {{ a.component }}</strong> at {{ a.hospital_name }}<br>
+          <small class="muted">expires {{ a.expires_on.strftime('%d %b %Y') }}</small></div>
+        <div>{% for s in a.suggestions %}<span class="badge badge-info">Transfer → request #{{ s.request_id }} at {{ s.hospital_name }} ({{ s.urgency }}, needs {{ s.units_still_needed|int }})</span> {% else %}<small class="muted">No open request elsewhere needs it</small>{% endfor %}</div>
+      </div>
+      {% endfor %}
+    </article>
+    {% endif %}
+
+    <div class="dash-grid dash-section">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('check-circle') }} Add hospital stock</h3></header>
+        <form method="post" action="{{ url_for('admin.add_stock') }}" class="stack-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="st-hosp">Hospital / blood bank</label>
+            <select id="st-hosp" name="hospital_name" class="input" required>{% for h in mysuru_hospitals %}<option>{{ h }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="st-comp">Component</label>
+            <select id="st-comp" name="component" class="input">{% for c, days in BLOOD_COMPONENTS.items() %}<option value="{{ c }}">{{ c }} (keeps {{ days }} days)</option>{% endfor %}</select></div>
+          <div class="form-grid">
+            <div class="field"><label for="st-bg">Blood group</label>
+              <select id="st-bg" name="blood_group" class="input" required>{% for bg in BLOOD_GROUPS %}<option>{{ bg }}</option>{% endfor %}</select></div>
+            <div class="field"><label for="st-units">Units</label>
+              <input id="st-units" name="units" type="number" min="1" max="50" value="1" class="input" required></div>
+          </div>
+          <div class="field"><label for="st-date">Collected on</label>
+            <input id="st-date" name="collected_on" type="date" class="input" max="{{ today_iso }}" value="{{ today_iso }}" required></div>
+          <button type="submit" class="btn btn-primary">{{ icon('check') }} Add to stock</button>
+        </form>
+      </article>
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('hospital') }} Issue units to a request</h3></header>
+        {% if open_requests %}
+        <form method="post" action="{{ url_for('admin.issue_stock') }}" class="stack-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="is-req">Emergency request</label>
+            <select id="is-req" name="request_id" class="input" required>
+              {% for r in open_requests %}<option value="{{ r.id }}">#{{ r.id }} · {{ r.blood_group }} {{ r.component }} · {{ r.hospital_name }} · {{ r.urgency }}</option>{% endfor %}
+            </select></div>
+          <div class="field"><label for="is-units">Units to issue</label>
+            <input id="is-units" name="units" type="number" min="1" max="50" value="1" class="input" required></div>
+          <button type="submit" class="btn btn-primary">{{ icon('arrow-right') }} Issue units</button>
+          <p class="muted small">Units of the same blood group are taken nearest-expiry first, from the request’s own hospital when it has them.</p>
+        </form>
+        {% else %}
+        <p class="muted">No open emergency requests.</p>
+        {% endif %}
+      </article>
+    </div>
+
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('building') }} Stock by hospital</h3></header>
+      {% if stock_hospitals %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Hospital</th><th>Group</th><th>Component</th><th class="num">Left</th><th class="num">Expiring ≤7 days</th><th class="num">Issued</th><th class="num">Expired</th></tr></thead>
+          <tbody>
+            {% for s in stock_hospitals %}
+            <tr><td>{{ s.hospital_name }}</td><td><span class="blood-badge blood-badge-sm">{{ s.blood_group }}</span></td><td><small>{{ s.component }}</small></td>
+              <td class="num"><strong>{{ s.units_available|int }}</strong></td><td class="num">{{ s.expiring_in_7_days|int }}</td>
+              <td class="num">{{ s.units_issued|int }}</td><td class="num">{{ s.units_expired|int }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">No units recorded yet. Verify a donation or add hospital stock above.</p>
+      {% endif %}
+    </article>
+
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('layers') }} Latest units</h3></header>
+      {% if units %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Unit</th><th>Group</th><th>Component</th><th>Hospital</th><th>Source</th><th>Collected</th><th>Expires</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for u in units %}
+            {% set expired = u.status == 'Available' and u.expires_on < today %}
+            <tr>
+              <td><a href="{{ url_for('live.trace', unit=u.id) }}"><code>U-{{ '%05d'|format(u.id) }}</code></a></td>
+              <td><span class="blood-badge blood-badge-sm">{{ u.blood_group }}</span></td>
+              <td><small>{{ u.component }}</small></td>
+              <td>{{ u.hospital_name }}</td>
+              <td>{{ u.source }}{% if u.donation_id %} #{{ u.donation_id }}{% endif %}</td>
+              <td>{{ u.collected_on.strftime('%d %b %Y') }}</td>
+              <td>{{ u.expires_on.strftime('%d %b %Y') }}</td>
+              <td>{% if expired %}<span class="badge badge-danger">Expired</span>
+                  {% elif u.status == 'Issued' %}<span class="badge badge-info">Issued → #{{ u.issued_request_id }}</span>
+                  {% elif u.status == 'Discarded' %}<span class="badge badge-muted">Discarded</span>
+                  {% else %}<span class="badge badge-success">Available</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">No units yet.</p>
+      {% endif %}
+    </article>
+
+    {% elif tab == 'hospitals' %}
+    <article class="panel">
+      <header class="panel-head"><h3>{{ icon('hospital') }} Hospitals keeping stock up to date</h3></header>
+      <p class="muted small">Each hospital’s blood-bank staff log in and confirm or update their stock. The public site shows when each one last did. Hospitals that haven’t confirmed recently should be contacted.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Hospital</th><th class="num">Units in stock</th><th>Last confirmed</th><th>By</th><th class="num">Staff logins</th></tr></thead>
+          <tbody>
+            {% for h in mysuru_hospitals %}
+            {% set c = checkins.get(h) %}
+            <tr><td>{{ h }}</td><td class="num"><strong>{{ levels[h] }}</strong></td>
+              <td>{% if c %}{{ c.last_confirmed.strftime('%d %b %Y, %H:%M') }}{% else %}<span class="badge badge-warn">Never</span>{% endif %}</td>
+              <td><small class="muted">{{ c.confirmed_by if c else '—' }}</small></td>
+              <td class="num">{{ staff|selectattr('hospital_name', 'equalto', h)|list|length }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <div class="dash-grid dash-section">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('user-plus') }} Create a blood-bank staff login</h3></header>
+        <form method="post" action="{{ url_for('admin.create_hospital_staff') }}" class="stack-form" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="hs-h">Hospital</label>
+            <select id="hs-h" name="hospital_name" class="input" required>{% for h in mysuru_hospitals %}<option>{{ h }}</option>{% endfor %}</select></div>
+          <div class="form-grid">
+            <div class="field"><label for="hs-n">Staff name</label><input id="hs-n" name="staff_name" class="input" required maxlength="100"></div>
+            <div class="field"><label for="hs-p">Phone</label><input id="hs-p" name="phone" type="tel" class="input" required></div>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label for="hs-e">Login email</label><input id="hs-e" name="email" type="email" class="input" required></div>
+            <div class="field"><label for="hs-pw">Temporary password</label><input id="hs-pw" name="password" type="password" class="input" required minlength="8" autocomplete="new-password"></div>
+          </div>
+          <button type="submit" class="btn btn-primary">{{ icon('check') }} Create login</button>
+        </form>
+      </article>
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('users') }} Staff accounts</h3></header>
+        <ul class="activity-list">
+          {% for s in staff %}
+          <li><span><strong>{{ s.staff_name }}</strong> · {{ s.hospital_name }}<br><small class="muted">{{ s.email }} · {{ s.phone }}{% if s.last_login_at %} · last login {{ s.last_login_at.strftime('%d %b, %H:%M') }}{% endif %}</small></span>
+            <span class="badge {{ 'badge-success' if s.is_active else 'badge-muted' }}">{{ 'Active' if s.is_active else 'Disabled' }}</span></li>
+          {% else %}
+          <li class="muted">No hospital logins yet.</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </div>
+
+    {% elif tab == 'admins' %}
+    <div class="dash-grid">
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('lock') }} Administrators</h3></header>
+        <ul class="activity-list">
+          {% for a in admins %}
+          <li><span><strong>{{ a.full_name }}</strong>{% if a.is_owner %} <span class="badge badge-danger">Owner</span>{% endif %}{% if a.id == current_user.id %} <span class="badge badge-info">You</span>{% endif %}<br>
+            <small class="muted">{{ a.email }} · since {{ a.created_at.strftime('%d %b %Y') }}{% if a.last_login_at %} · last login {{ a.last_login_at.strftime('%d %b, %H:%M') }}{% endif %}</small></span>
+            <span class="badge {{ 'badge-success' if a.is_active else 'badge-muted' }}">{{ 'Active' if a.is_active else 'Disabled' }}</span>
+            {% if current_user.is_owner and not a.is_owner %}
+            <form method="post" action="{{ url_for('admin.manage_admin', user_id=a.id, action='enable' if not a.is_active else 'disable') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm">{{ 'Enable' if not a.is_active else 'Disable' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('admin.manage_admin', user_id=a.id, action='remove') }}" data-confirm="Remove administrator {{ a.email }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-icon btn-icon-danger" aria-label="Remove {{ a.email }}">{{ icon('trash') }}</button>
+            </form>
+            {% endif %}</li>
+          {% endfor %}
+        </ul>
+        <p class="muted small">Admins can open the <a href="{{ url_for('admin.datalog') }}">Data log</a>, export it to Excel, verify donations, manage stock, hospitals and users. Every admin action is recorded in the audit log.</p>
+      </article>
+      <article class="panel">
+        <header class="panel-head"><h3>{{ icon('user-plus') }} Create an administrator</h3></header>
+        {% if not current_user.is_owner %}
+        <p class="muted">Only the <strong>owner</strong> account can create, disable or remove administrators.</p>
+        {% else %}
+        <form method="post" action="{{ url_for('admin.create_admin') }}" class="stack-form" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="ad-n">Full name</label><input id="ad-n" name="full_name" class="input" required maxlength="100"></div>
+          <div class="field"><label for="ad-e">Email (login)</label><input id="ad-e" name="email" type="email" class="input" required></div>
+          <div class="form-grid">
+            <div class="field"><label for="ad-p">Password</label><input id="ad-p" name="password" type="password" class="input" required minlength="8" autocomplete="new-password"></div>
+            <div class="field"><label for="ad-c">Confirm</label><input id="ad-c" name="confirm_password" type="password" class="input" required autocomplete="new-password"></div>
+          </div>
+          <button class="btn btn-primary">{{ icon('check') }} Create admin</button>
+        </form>
+        {% endif %}
+      </article>
+    </div>
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('shield') }} Change my password</h3></header>
+      <form method="post" action="{{ url_for('admin.change_password') }}" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="cp-cur">Current password</label><input id="cp-cur" name="current_password" type="password" class="input" required autocomplete="current-password"></div>
+        <div class="field"><label for="cp-new">New password</label><input id="cp-new" name="password" type="password" class="input" required minlength="8" autocomplete="new-password"></div>
+        <div class="field"><label for="cp-new2">Confirm new password</label><input id="cp-new2" name="confirm_password" type="password" class="input" required autocomplete="new-password"></div>
+        <div class="field"><label>&nbsp;</label><button class="btn btn-primary">{{ icon('check') }} Change password</button></div>
+      </form>
+    </article>
+
+    {% elif tab == 'logins' %}
+    <article class="panel">
+      <header class="panel-head"><h3>{{ icon('log-in') }} Login history</h3></header>
+      <p class="muted small">Every login, logout and failed login by donors, donor finders and administrators (newest 300). Also in the database view <code>v_login_history</code>.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Time</th><th>Event</th><th>Who</th><th>Role</th><th>IP address</th><th>Browser</th></tr></thead>
+          <tbody>
+            {% for l in logins %}
+            <tr>
+              <td><small>{{ l.created_at.strftime('%d %b %Y, %H:%M:%S') }}</small></td>
+              <td><span class="badge {{ {'login': 'badge-success', 'logout': 'badge-muted', 'failed_login': 'badge-danger'}[l.event] }}">{{ l.event.replace('_', ' ') }}</span></td>
+              <td>{{ l.full_name or '—' }}{% if l.hospital_name %} · {{ l.hospital_name }}{% endif %}<br><small class="muted">{{ l.email }}</small></td>
+              <td>{{ l.role or '—' }}</td>
+              <td><small>{{ l.ip_address or '—' }}</small></td>
+              <td><small class="muted">{{ (l.user_agent or '')|truncate(48) }}</small></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="muted">No logins recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    {% elif tab == 'audit' %}
+    <article class="panel">
+      <header class="panel-head">
+        <h3>{{ icon('shield') }} Audit log</h3>
+        <span class="badge {{ 'badge-success' if chain.ok else 'badge-danger' }}">{% if chain.ok %}Integrity verified · {{ chain.entries }} entries{% else %}Chain broken at entry #{{ chain.broken_at }}{% endif %}</span>
+      </header>
+      <p class="muted small">Append-only. Each entry stores the SHA-256 fingerprint of the one before it, so any edit or deletion of past entries is detected. Shows the newest 200 entries, including private ones such as logins.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>#</th><th>Time</th><th>Who</th><th>Event</th><th>Details</th><th>Visibility</th><th>Fingerprint</th></tr></thead>
+          <tbody>
+            {% for a in activity %}
+            <tr>
+              <td>{{ a.id }}</td>
+              <td><small>{{ a.created_at.strftime('%d %b %Y, %H:%M:%S') }}</small></td>
+              <td><small>{{ a.actor_email or a.actor_role }}</small></td>
+              <td><code>{{ a.event_type }}</code></td>
+              <td>{{ a.summary }}</td>
+              <td><span class="badge {{ 'badge-info' if a.is_public else 'badge-muted' }}">{{ 'Public' if a.is_public else 'Private' }}</span></td>
+              <td><code title="{{ a.entry_hash }}">{{ a.entry_hash[:12] }}</code></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="muted">No activity recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

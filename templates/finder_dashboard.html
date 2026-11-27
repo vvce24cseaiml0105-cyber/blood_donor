@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, urgency_badge, status_badge with context %}
+{% block title %}My Account{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('search') }} Donor finder</span>
+    <h1>Hello, {{ finder.full_name.split()[0] }}</h1>
+    <p>{{ icon('map-pin') }} {{ finder.city }} · {{ finder.email }} · {{ finder.phone }} · Member since {{ finder.member_since.strftime('%b %Y') }}</p>
+    <div class="fl-meta">
+      <a href="{{ url_for('main.search') }}" class="btn btn-primary btn-sm">{{ icon('search') }} Find donors</a>
+      <a href="{{ url_for('emergency.emergency') }}" class="btn btn-ghost btn-sm">{{ icon('alert') }} Post an emergency request</a>
+      <a href="{{ url_for('live.live') }}" class="btn btn-ghost btn-sm">{{ icon('activity') }} Live log</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <article class="panel">
+      <header class="panel-head"><h3>{{ icon('alert') }} My emergency requests</h3></header>
+      {% if my_requests %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Request</th><th>Group</th><th>Hospital</th><th>Needed by</th><th>Urgency</th><th>Status</th><th class="num">Donations</th><th class="num">Units issued</th></tr></thead>
+          <tbody>
+            {% for r in my_requests %}
+            <tr>
+              <td><strong>#{{ r.id }}</strong> {{ r.patient_name }}<br><small class="muted">posted {{ r.created_at.strftime('%d %b, %H:%M') }}</small></td>
+              <td><span class="blood-badge blood-badge-sm">{{ r.blood_group }}</span></td>
+              <td>{{ r.hospital_name }}<br><small class="muted">{{ r.city }}</small></td>
+              <td>{{ r.required_date.strftime('%d %b %Y') }}</td>
+              <td>{{ urgency_badge(r.urgency) }}</td>
+              <td>{{ status_badge(r.status) }}</td>
+              <td class="num">{{ r.donations }}</td>
+              <td class="num"><strong>{{ r.units_issued }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">You haven’t posted any requests. <a href="{{ url_for('emergency.emergency') }}">Post one</a> while logged in and it will be tracked here.</p>
+      {% endif %}
+    </article>
+
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('shield') }} My login history</h3></header>
+      <ul class="activity-list">
+        {% for l in logins %}
+        <li><time>{{ l.created_at.strftime('%d %b %Y, %H:%M:%S') }}</time>
+          <span>{{ {'login': 'Logged in', 'logout': 'Logged out', 'failed_login': 'Failed login attempt'}[l.event] }}{% if l.ip_address %} <small class="muted">from {{ l.ip_address }}</small>{% endif %}</span>
+          <span class="badge {{ 'badge-danger' if l.event == 'failed_login' else 'badge-muted' }}">{{ l.event.replace('_', ' ') }}</span></li>
+        {% else %}
+        <li class="muted">No logins recorded yet.</li>
+        {% endfor %}
+      </ul>
+    </article>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, field_error, invalid, urgency_badge, status_badge, city_select with context %}
+{% block title %}Emergency Blood Requests{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-emergency">
+  <div class="container">
+    <span class="eyebrow">{{ icon('alert') }} Emergency requests</span>
+    <h1>Need blood urgently?</h1>
+    <p>Post a request so registered donors can see it. Requests are <strong>user-submitted and unverified</strong> until an administrator reviews them.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="notice">
+      {{ icon('info') }}
+      <p><strong>Important:</strong> This platform does not verify medical need, confirm blood availability or assess donor suitability. Always coordinate through the hospital or a licensed blood bank, which performs screening and cross-matching. A <em>Verified</em> label only means an administrator has reviewed the request details.</p>
+    </div>
+
+    <div class="emergency-layout">
+      <article class="panel" id="request-form">
+        <header class="panel-head"><h3>{{ icon('hospital') }} Submit a blood request</h3></header>
+        <form method="post" action="{{ url_for('emergency.emergency') }}" novalidate data-validate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-grid">
+            <div class="field">
+              <label for="patient_name">Patient name</label>
+              <input id="patient_name" name="patient_name" type="text" class="input{{ invalid(errors, 'patient_name') }}" value="{{ form.get('patient_name', '') }}" required maxlength="100" pattern="[A-Za-z][A-Za-z .'\-]{1,99}" data-error="Enter the patient's name (letters only).">
+              {{ field_error(errors, 'patient_name') }}
+            </div>
+            <div class="field">
+              <label for="blood_group">Required blood group</label>
+              <select id="blood_group" name="blood_group" class="input{{ invalid(errors, 'blood_group') }}" required data-error="Select the required blood group.">
+                <option value="">Select</option>
+                {% for bg in BLOOD_GROUPS %}<option value="{{ bg }}" {% if form.get('blood_group') == bg %}selected{% endif %}>{{ bg }}</option>{% endfor %}
+              </select>
+              {{ field_error(errors, 'blood_group') }}
+            </div>
+            <div class="field span-2">
+              <label for="hospital_name">Hospital name</label>
+              <input id="hospital_name" name="hospital_name" type="text" list="ka-hospitals" autocomplete="off" placeholder="Start typing, e.g. K.R. Hospital" class="input{{ invalid(errors, 'hospital_name') }}" value="{{ form.get('hospital_name', '') }}" required maxlength="150" data-error="Enter the hospital name.">
+              {{ field_error(errors, 'hospital_name') }}
+            </div>
+            <div class="field">
+              <label for="city">Town (Mysuru district)</label>
+              {{ city_select(form.get('city', ''), errors) }}
+              {{ field_error(errors, 'city') }}
+            </div>
+            <div class="field">
+              <label for="contact_number">Contact number</label>
+              <input id="contact_number" name="contact_number" type="tel" class="input{{ invalid(errors, 'contact_number') }}" value="{{ form.get('contact_number', '') }}" required pattern="\+?[0-9\s\-]{10,18}" data-error="Enter a valid contact number (10-14 digits).">
+              {{ field_error(errors, 'contact_number') }}
+            </div>
+            <div class="field">
+              <label for="required_date">Required date</label>
+              <input id="required_date" name="required_date" type="date" class="input{{ invalid(errors, 'required_date') }}" value="{{ form.get('required_date', '') }}" required min="{{ today_iso }}" data-error="Select today or a future date.">
+              {{ field_error(errors, 'required_date') }}
+            </div>
+            <div class="field">
+              <label for="urgency">Urgency level</label>
+              <select id="urgency" name="urgency" class="input{{ invalid(errors, 'urgency') }}" required data-error="Select an urgency level.">
+                <option value="">Select</option>
+                {% for u in URGENCY_LEVELS %}<option value="{{ u }}" {% if form.get('urgency') == u %}selected{% endif %}>{{ u }}</option>{% endfor %}
+              </select>
+              {{ field_error(errors, 'urgency') }}
+            </div>
+            <div class="field">
+              <label for="component">Blood component</label>
+              <select id="component" name="component" class="input{{ invalid(errors, 'component') }}">
+                {% for c in BLOOD_COMPONENTS %}<option {% if form.get('component', 'Whole Blood') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+              </select>
+              {{ field_error(errors, 'component') }}
+            </div>
+            <div class="field">
+              <label for="units_needed">Units needed</label>
+              <input id="units_needed" name="units_needed" type="number" min="1" max="20" class="input{{ invalid(errors, 'units_needed') }}"
+                     value="{{ form.get('units_needed', '1') }}" required data-error="Enter 1 to 20 units.">
+              {{ field_error(errors, 'units_needed') }}
+            </div>
+            <div class="field span-2">
+              <label for="additional_info">Additional information <small class="muted">(optional)</small></label>
+              <textarea id="additional_info" name="additional_info" class="input" rows="3" maxlength="500" placeholder="Units needed, ward, preferred time to call…">{{ form.get('additional_info', '') }}</textarea>
+            </div>
+            <label class="check span-2{{ invalid(errors, 'consent') }}">
+              <input type="checkbox" name="consent" value="1" required {% if form.get('consent') %}checked{% endif %} data-error="Please confirm before submitting.">
+              <span>I confirm these details are accurate and consent to the contact number being displayed publicly on this page.</span>
+            </label>
+            {{ field_error(errors, 'consent') }}
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">{{ icon('alert') }} Submit emergency request</button>
+        </form>
+      </article>
+
+      <div id="requests">
+        <div class="list-head">
+          <h2>Active requests</h2>
+          <form method="get" action="{{ url_for('emergency.emergency') }}#requests" class="inline-filter">
+            <select name="blood_group" class="input input-sm" data-autosubmit aria-label="Filter by blood group">
+              <option value="">All groups</option>
+              {% for bg in BLOOD_GROUPS %}<option value="{{ bg }}" {% if bg_filter == bg %}selected{% endif %}>{{ bg }}</option>{% endfor %}
+            </select>
+            <noscript><button class="btn btn-ghost btn-sm" type="submit">Filter</button></noscript>
+          </form>
+        </div>
+        {% if requests %}
+        <div class="request-list">
+          {% for r in requests %}
+          <article class="request-card urgency-{{ r.urgency|lower }}">
+            <div class="request-top">
+              <span class="blood-badge">{{ r.blood_group }}</span>
+              <div>
+                <h3>{{ r.hospital_name }}</h3>
+                <p>{{ icon('map-pin') }} {{ r.city }} · Patient: {{ r.patient_name }}</p>
+              </div>
+            </div>
+            <div class="donor-tags">
+              {{ urgency_badge(r.urgency) }}
+              {% if r.status == 'Verified' %}
+                <span class="badge badge-info">{{ icon('shield') }} Reviewed by admin</span>
+              {% else %}
+                <span class="badge badge-warn">{{ icon('alert') }} User-submitted · Unverified</span>
+              {% endif %}
+              {% if r.is_test_data %}<span class="badge badge-outline">Test data</span>{% endif %}
+            </div>
+            <p class="request-info">{{ icon('calendar') }} Needed by <strong>{{ r.required_date.strftime('%a, %d %b %Y') }}</strong></p>
+            {% set got = r.units_received|int %}
+            <div class="units-progress" title="Verified donations plus units issued from hospital stock">
+              <div class="units-bar"><span style="width: {{ [100, (got * 100 / r.units_needed)|int]|min }}%"></span></div>
+              <small><strong>{{ got }} of {{ r.units_needed }}</strong> unit{{ '' if r.units_needed == 1 else 's' }} of {{ r.component }} received{% if r.units_pending_verification|int %} · {{ r.units_pending_verification|int }} awaiting verification{% endif %}</small>
+            </div>
+            {% if r.additional_info %}<p class="request-note">{{ r.additional_info }}</p>{% endif %}
+            <div class="request-foot">
+              <a href="tel:{{ r.contact_number }}" class="btn btn-primary btn-sm">{{ icon('phone') }} {{ r.contact_number }}</a>
+              <small class="muted">Posted {{ r.created_at.strftime('%d %b, %H:%M') }}</small>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">{{ icon('check-circle') }}</span>
+          <h3>No active requests</h3>
+          <p>There are no open emergency requests{{ ' for ' ~ bg_filter if bg_filter }} right now.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

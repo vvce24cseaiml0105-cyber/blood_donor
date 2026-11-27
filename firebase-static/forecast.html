@@ -1,0 +1,474 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Online Blood Donor Finder connects patients with registered blood donors by blood group and city.">
+  <title>AI Blood Shortage Forecast · Blood Donor Finder</title>
+  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  
+</head>
+<body class="">
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 2.7s-6.5 7.1-6.5 11.8a6.5 6.5 0 0 0 13 0C18.5 9.8 12 2.7 12 2.7z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-log-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></symbol>
+    <symbol id="i-hospital" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2-2-2H4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h3c0 4-2 6-4 6M14 21c3 0 7-1 7-8V5c0-1.25-.76-2-2-2h-4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h3c0 4-2 6-4 6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></symbol>
+  </defs>
+</svg>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="/" aria-label="Online Blood Donor Finder home">
+        <span class="brand-mark"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-droplet"></use></svg></span>
+        <span class="brand-text">Blood Donor Finder<small>Every drop counts</small></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
+        <svg class="icon icon-open" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg><svg class="icon icon-close" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+      </button>
+
+      <nav class="nav-menu" id="nav-menu" aria-label="Main">
+        
+        <a href="/" class="nav-link ">Home</a>
+        <a href="https://inside-surplus-deny-quantities.trycloudflare.com/search" class="nav-link ">Find Donors</a>
+        <a href="/availability" class="nav-link ">Blood Availability</a>
+        <a href="/directory" class="nav-link ">Blood Centres</a>
+        <a href="/camps" class="nav-link ">Camps</a>
+        <a href="/forecast" class="nav-link active">AI Forecast</a>
+        <a href="/live" class="nav-link ">Live Log</a>
+        <a href="https://inside-surplus-deny-quantities.trycloudflare.com/emergency/" class="nav-link nav-emergency "><span class="dot pulse"></span>Emergency</a>
+        
+          <a href="https://inside-surplus-deny-quantities.trycloudflare.com/register" class="nav-link ">Register</a>
+          <a href="https://inside-surplus-deny-quantities.trycloudflare.com/owner" class="nav-icon " title="Owner login"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg><span class="nav-icon-label">Owner</span></a>
+          <a href="https://inside-surplus-deny-quantities.trycloudflare.com/login" class="btn btn-primary btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-log-in"></use></svg> Login</a>
+        
+      </nav>
+    </div>
+  </header>
+
+  <div class="flash-stack" aria-live="polite">
+    
+  </div>
+
+  
+  
+  <div class="demo-strip" role="note"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-info"></use></svg> <strong>Demonstration data:</strong> blood stock figures on this site are sample values for a project demo, not real hospital stock. Always call the hospital.</div>
+  
+  
+<div class="showcase-strip" role="note">
+  <strong>Online showcase.</strong> Login, registration, donor search, emergency requests and the
+  owner data log open the <a href="https://inside-surplus-deny-quantities.trycloudflare.com/login">full live app</a> (Flask + MySQL).
+</div>
+<main id="main">
+    
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-activity"></use></svg> Federated learning</span>
+    <h1>AI blood-shortage forecast</h1>
+    <p>Hospitals in Mysuru train one shared AI model to predict next week's blood demand <strong>without sending their records to anyone</strong>. Only model weights travel to our cloud server, which combines them with Federated Averaging (FedAvg).</p>
+    
+    <div class="fl-meta">
+      <span class="badge badge-soft"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-hospital"></use></svg> 3 hospitals</span>
+      <span class="badge badge-soft"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-rotate"></use></svg> 30 rounds · FedAvg</span>
+      
+      <span class="badge badge-success"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Secure aggregation on</span>
+      <span class="badge badge-muted"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg> Differential privacy off</span>
+      <span class="badge badge-muted"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg> Trained 2026-11-22 18:03:37</span>
+      
+  
+
+    </div>
+    
+  </div>
+</section>
+
+
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="panel">
+      <header class="panel-head">
+        <h3><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg> Shortage risk in Mysuru · week of 2026-11-16</h3>
+      </header>
+      <p class="muted small">Predicted demand comes from the federated model. Each hospital runs it on its own data and shares only its total per blood group. Units in stock and available donors are live from this site's database. Risk compares supply (units + donors, one unit per donor) with predicted demand.</p>
+      <div class="table-wrap">
+        <table class="table table-hover fl-table">
+          <thead>
+            <tr><th>Blood group</th><th class="num">Predicted demand<br><small>units next week</small></th><th class="num">Last 4 weeks<br><small>avg units / week</small></th><th>Trend</th><th class="num">Units in stock<br><small>not expired</small></th><th class="num">Available donors<br><small>registered here</small></th><th>Shortage risk</th><th></th></tr>
+          </thead>
+          <tbody>
+            
+            <tr>
+              <td><span class="chip">AB-</span></td>
+              <td class="num"><strong>5</strong></td>
+              <td class="num">4.8</td>
+              <td><span class="fl-trend fl-trend-stable">■ Stable +0%</span></td>
+              <td class="num">1</td>
+              <td class="num">0</td>
+              <td><span class="badge badge-danger">High</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=AB-&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+            <tr>
+              <td><span class="chip">O-</span></td>
+              <td class="num"><strong>9</strong></td>
+              <td class="num">8.2</td>
+              <td><span class="fl-trend fl-trend-rising">▲ Rising +11%</span></td>
+              <td class="num">5</td>
+              <td class="num">0</td>
+              <td><span class="badge badge-warn">Medium</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=O-&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+            <tr>
+              <td><span class="chip">B-</span></td>
+              <td class="num"><strong>6</strong></td>
+              <td class="num">5.8</td>
+              <td><span class="fl-trend fl-trend-stable">■ Stable +3%</span></td>
+              <td class="num">3</td>
+              <td class="num">0</td>
+              <td><span class="badge badge-warn">Medium</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=B-&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+            <tr>
+              <td><span class="chip">A-</span></td>
+              <td class="num"><strong>5</strong></td>
+              <td class="num">4.2</td>
+              <td><span class="fl-trend fl-trend-rising">▲ Rising +21%</span></td>
+              <td class="num">3</td>
+              <td class="num">0</td>
+              <td><span class="badge badge-warn">Medium</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=A-&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+            <tr>
+              <td><span class="chip">O+</span></td>
+              <td class="num"><strong>121</strong></td>
+              <td class="num">132.2</td>
+              <td><span class="fl-trend fl-trend-falling">▼ Falling -9%</span></td>
+              <td class="num">144</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-success">Low</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=O%2B&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+            <tr>
+              <td><span class="chip">B+</span></td>
+              <td class="num"><strong>93</strong></td>
+              <td class="num">102.2</td>
+              <td><span class="fl-trend fl-trend-falling">▼ Falling -9%</span></td>
+              <td class="num">108</td>
+              <td class="num">0</td>
+              <td><span class="badge badge-success">Low</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=B%2B&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+            <tr>
+              <td><span class="chip">A+</span></td>
+              <td class="num"><strong>64</strong></td>
+              <td class="num">68.5</td>
+              <td><span class="fl-trend fl-trend-falling">▼ Falling -6%</span></td>
+              <td class="num">78</td>
+              <td class="num">1</td>
+              <td><span class="badge badge-success">Low</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=A%2B&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+            <tr>
+              <td><span class="chip">AB+</span></td>
+              <td class="num"><strong>25</strong></td>
+              <td class="num">28.0</td>
+              <td><span class="fl-trend fl-trend-falling">▼ Falling -11%</span></td>
+              <td class="num">33</td>
+              <td class="num">0</td>
+              <td><span class="badge badge-success">Low</span></td>
+              <td><a href="https://inside-surplus-deny-quantities.trycloudflare.com/search?blood_group=AB%2B&amp;city=Mysuru" class="btn btn-ghost btn-sm"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Donors</a></td>
+            </tr>
+            
+          </tbody>
+        </table>
+      </div>
+      
+      <p class="fl-cta"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-heart"></use></svg> Not enough registered donors for some groups. <a href="https://inside-surplus-deny-quantities.trycloudflare.com/register">Register as a donor</a> or share this page to help close the gap.</p>
+      
+    </div>
+  </div>
+</section>
+
+<section class="section section-tint">
+  <div class="container">
+    <div class="section-head">
+      <h2>How federated learning works here</h2>
+      <p>The model goes to the data, not the data to the model.</p>
+    </div>
+
+    <div class="fl-arch" aria-label="Federated learning architecture">
+      <div class="fl-hospitals">
+        
+        <div class="fl-node fl-hospital">
+          <span class="fl-node-icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-hospital"></use></svg></span>
+          <strong>Hospital A</strong>
+          <small>Government trauma centre, Mysuru</small>
+          <span class="fl-db"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Private database · 704 training rows</span>
+          <span class="fl-step">Trains the model locally</span>
+        </div>
+        
+        <div class="fl-node fl-hospital">
+          <span class="fl-node-icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-hospital"></use></svg></span>
+          <strong>Hospital B</strong>
+          <small>Multi-speciality hospital, Mysuru</small>
+          <span class="fl-db"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Private database · 704 training rows</span>
+          <span class="fl-step">Trains the model locally</span>
+        </div>
+        
+        <div class="fl-node fl-hospital">
+          <span class="fl-node-icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-hospital"></use></svg></span>
+          <strong>Hospital C</strong>
+          <small>Cancer &amp; cardiac centre, Mysuru</small>
+          <span class="fl-db"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Private database · 112 training rows</span>
+          <span class="fl-step">Trains the model locally</span>
+        </div>
+        
+      </div>
+      <div class="fl-arrows" aria-hidden="true">
+        <span>model weights only ↓</span>
+        <span>↑ improved global model</span>
+      </div>
+      <div class="fl-node fl-server">
+        <span class="fl-node-icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-cloud"></use></svg></span>
+        <strong>Cloud server (this Flask app)</strong>
+        <small>Federated Averaging: global = Σ (nₖ / n) × weightsₖ</small>
+      </div>
+      <div class="fl-arrows fl-arrows-one" aria-hidden="true"><span>forecast ↓</span></div>
+      <div class="fl-node fl-app">
+        <span class="fl-node-icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-droplet"></use></svg></span>
+        <strong>Blood Donor Finder</strong>
+        <small>Shortage alerts on this page and in donor search</small>
+      </div>
+    </div>
+
+    <ol class="fl-steps">
+      <li><strong>Private data stays put.</strong> Each hospital keeps its weekly blood-demand and donor-supply history in its own database.</li>
+      <li><strong>Server sends the model.</strong> The cloud server sends the current global model (a list of 14 numbers) to every hospital.</li>
+      <li><strong>Local training.</strong> Each hospital improves the model on its own data (5 gradient-descent passes).</li>
+      <li><strong>Only weights go back.</strong> Hospitals return the updated weights and how many rows they trained on. No patient or donor record is sent.</li>
+      <li><strong>FedAvg.</strong> The server averages the weights, giving bigger hospitals proportionally more say.</li>
+      <li><strong>Repeat.</strong> The improved model goes back out. After 30 rounds it has learned from all hospitals.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container fl-results">
+    <div class="panel">
+      <header class="panel-head"><h3><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-chart"></use></svg> Model error per training round</h3></header>
+      <svg class="fl-chart" viewBox="0 0 640 220" role="img"
+           aria-label="Validation error fell from 3.552 to 3.1 units per week over 30 rounds">
+        
+          <line x1="36" x2="604" y1="184.0" y2="184.0" class="fl-grid"/>
+          <text x="30" y="188.0" class="fl-axis" text-anchor="end">2.9</text>
+        
+          <line x1="36" x2="604" y1="147.00000000000003" y2="147.00000000000003" class="fl-grid"/>
+          <text x="30" y="151.00000000000003" class="fl-axis" text-anchor="end">3.1</text>
+        
+          <line x1="36" x2="604" y1="110.00000000000004" y2="110.00000000000004" class="fl-grid"/>
+          <text x="30" y="114.00000000000004" class="fl-axis" text-anchor="end">3.3</text>
+        
+          <line x1="36" x2="604" y1="72.99999999999999" y2="72.99999999999999" class="fl-grid"/>
+          <text x="30" y="76.99999999999999" class="fl-axis" text-anchor="end">3.5</text>
+        
+          <line x1="36" x2="604" y1="36.0" y2="36.0" class="fl-grid"/>
+          <text x="30" y="40.0" class="fl-axis" text-anchor="end">3.7</text>
+        
+        
+          <text x="36.0" y="202" class="fl-axis" text-anchor="middle">1</text>
+        
+          <text x="133.93103448275863" y="202" class="fl-axis" text-anchor="middle">6</text>
+        
+          <text x="231.86206896551727" y="202" class="fl-axis" text-anchor="middle">11</text>
+        
+          <text x="329.7931034482759" y="202" class="fl-axis" text-anchor="middle">16</text>
+        
+          <text x="427.72413793103453" y="202" class="fl-axis" text-anchor="middle">21</text>
+        
+          <text x="525.655172413793" y="202" class="fl-axis" text-anchor="middle">26</text>
+        
+        <line x1="36" x2="604" y1="154.89618388469108" y2="154.89618388469108" class="fl-ref"/>
+        <text x="604" y="148.89618388469108" class="fl-axis" text-anchor="end">All data pooled: 3.097</text>
+        <polyline points="36.0,69.4 55.6,88.6 75.2,103.8 94.8,114.7 114.3,122.8 133.9,129.0 153.5,133.7 173.1,137.0 192.7,139.9 212.3,142.3 231.9,144.2 251.4,145.7 271.0,147.0 290.6,148.1 310.2,149.1 329.8,149.8 349.4,150.6 369.0,151.1 388.6,151.5 408.1,152.1 427.7,152.5 447.3,152.8 466.9,153.0 486.5,153.4 506.1,153.6 525.7,153.8 545.2,154.0 564.8,154.1 584.4,154.1 604.0,154.3" class="fl-line"/>
+        <circle cx="604.0" cy="154.33233856117846" r="4" class="fl-dot"/>
+        <text x="596.0" y="172.33233856117846" class="fl-label" text-anchor="end">Federated: 3.1</text>
+        <text x="320.0" y="216" class="fl-axis" text-anchor="middle">Training round</text>
+      </svg>
+      <p class="muted small">Average error (units of blood per week) on weeks each hospital held back for testing. The federated model ends up almost as accurate as pooling every hospital's data in one place, without anyone doing that.</p>
+    </div>
+
+    <div class="panel">
+      <header class="panel-head"><h3><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-target"></use></svg> Does joining help each hospital?</h3></header>
+      <table class="table table-hover fl-table">
+        <thead><tr><th>Hospital</th><th class="num">Training rows</th><th class="num">Error alone</th><th class="num">Error federated</th><th class="num">Better by</th></tr></thead>
+        <tbody>
+          
+          
+          
+          <tr>
+            <td>Hospital A</td>
+            <td class="num">704</td>
+            <td class="num">3.54</td>
+            <td class="num"><strong>3.49</strong></td>
+            <td class="num"><span class="badge badge-muted">+1%</span></td>
+          </tr>
+          
+          
+          
+          <tr>
+            <td>Hospital B</td>
+            <td class="num">704</td>
+            <td class="num">3.15</td>
+            <td class="num"><strong>2.92</strong></td>
+            <td class="num"><span class="badge badge-success">+7%</span></td>
+          </tr>
+          
+          
+          
+          <tr>
+            <td>Hospital C</td>
+            <td class="num">112</td>
+            <td class="num">4.68</td>
+            <td class="num"><strong>2.89</strong></td>
+            <td class="num"><span class="badge badge-success">+38%</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+      <p class="muted small">"Alone" means the hospital trains only on its own history. The hospital with the least data gains the most, because it learns seasonal patterns such as the dengue-season surge from the others.</p>
+
+      <h4 class="fl-h4"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg> What leaves a hospital</h4>
+      <div class="fl-privacy">
+        <div><span class="badge badge-success">Shared</span><ul><li>Model weights (masked: only their sum is readable)</li><li>Number of training rows</li><li>One error number</li><li>Forecast totals per blood group (masked)</li></ul></div>
+        <div><span class="badge badge-danger">Never shared</span><ul><li>Patient or donor records</li><li>Weekly demand history</li><li>Donor lists and contacts</li></ul></div>
+      </div>
+      
+      
+      
+      <h4 class="fl-h4"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Secure aggregation: what the server actually receives</h4>
+      <p class="muted small">Each pair of hospitals agrees a secret key (X25519) and adds matching random masks to its update, one with + and one with −. The server gets each update as random-looking numbers, and only the <strong>sum</strong> of all of them is correct, because the masks cancel.</p>
+      <table class="table fl-table">
+        <thead><tr><th>Hospital A, last round</th><th class="num">Value 1</th><th class="num">Value 2</th><th class="num">Value 3</th></tr></thead>
+        <tbody>
+          <tr><td>Real update (stays in the hospital)</td><td class="num">9.21</td><td class="num">-56.81</td><td class="num">77.99</td></tr>
+          <tr><td>What the server received</td><td class="num"><code>231,140,751,303</code></td><td class="num"><code>540,447,980,458</code></td><td class="num"><code>-41,985,561,074</code></td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">Shown here only to demonstrate the method. In a real deployment the server would never have the first row.</p>
+      
+      <p class="muted small">Federated learning reduces what is shared but is not complete security on its own. Secure aggregation is on, so the server sees only the combined update and the city-wide forecast, never one hospital’s numbers. Differential privacy (<code>--dp-noise</code>) can also add noise to each update, trading a little accuracy for stronger privacy. Still not covered: recovering when a hospital drops out mid-round, and certificates to prove each hospital’s key is genuine.</p>
+    </div>
+  </div>
+  <div class="container">
+    <p class="disclaimer ka-note"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-info"></use></svg> Demonstration: Hospitals A, B and C use simulated demand data generated by <code>federated/data.py</code>, because real hospital data is not available for this project. The forecast is a planning aid, not medical advice.</p>
+  </div>
+</section>
+
+
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-light" href="/">
+          <span class="brand-mark"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-droplet"></use></svg></span>
+          <span class="brand-text">Blood Donor Finder<small>Every drop counts</small></span>
+        </a>
+        <p>A cloud-ready platform connecting people who need blood with voluntary donors in their city. Built for SDG 11 – Sustainable Cities and Communities.</p>
+      </div>
+      <div>
+        <h4>Platform</h4>
+        <a href="https://inside-surplus-deny-quantities.trycloudflare.com/search">Find Donors</a>
+        <a href="/availability">Blood Availability</a>
+        <a href="/directory">Blood Centre Directory</a>
+        <a href="/camps">Donation Camps</a>
+        <a href="/mysuru">Mysuru Hospitals Map</a>
+        <a href="https://inside-surplus-deny-quantities.trycloudflare.com/trace">Trace a Blood Unit</a>
+        <a href="/forecast">AI Shortage Forecast</a>
+        <a href="/live">Live Donation Log</a>
+        <a href="https://inside-surplus-deny-quantities.trycloudflare.com/register">Become a Donor</a>
+        <a href="https://inside-surplus-deny-quantities.trycloudflare.com/register/finder">Register to Find Donors</a>
+        <a href="https://inside-surplus-deny-quantities.trycloudflare.com/emergency/">Emergency Requests</a>
+      </div>
+      <div>
+        <h4>Account</h4>
+        
+          <a href="https://inside-surplus-deny-quantities.trycloudflare.com/login">Login</a>
+          <a href="https://inside-surplus-deny-quantities.trycloudflare.com/register">Register</a>
+          <a href="https://inside-surplus-deny-quantities.trycloudflare.com/owner"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg> Owner login</a>
+        
+        <a href="/#about">About</a>
+      </div>
+      <div>
+        <h4>Technology</h4>
+        <span><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-server"></use></svg> Flask · MySQL</span>
+        <span><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-cloud"></use></svg> Firebase · Google Cloud Run</span>
+        <span><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-layers"></use></svg> Federated learning · secure aggregation</span>
+        <span><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg> CSRF · hashed passwords</span>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Online Blood Donor Finder · College mini-project.</p>
+      <p class="disclaimer"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-info"></use></svg> This platform only helps people connect. It does not provide medical advice or confirm blood availability. Donor eligibility and compatibility must be confirmed by a licensed blood bank or hospital.</p>
+    </div>
+  </footer>
+
+  <datalist id="ka-hospitals"><option value="Apollo BGS Hospitals"><option value="Bharath Hospital &amp; Institute of Oncology"><option value="Cheluvamba Hospital"><option value="Gopala Gowda Shanthaveri Memorial Hospital"><option value="JSS Hospital"><option value="K.R. Hospital (Mysore Medical College)"><option value="Manipal Hospital, Mysuru"><option value="Narayana Multispeciality Hospital, Mysuru"><option value="Rotary Mysore Chandrakala Hospital Blood Centre"><option value="Sri Jayadeva Institute of Cardiovascular Sciences, Mysuru"><option value="Vikram Hospital"></datalist>
+
+  <script src="/static/js/script.js" defer></script>
+  
+</body>
+</html>

@@ -1,0 +1,69 @@
+{#- Donor search results. Rendered inside search.html and returned on its own
+    by /search/results for the AJAX search, so there is a single source of truth. -#}
+{% from "_macros.html" import icon, avail_badge with context %}
+{% if alert %}
+  <div class="fl-alert fl-alert-{{ alert.risk|lower }}" role="status">
+    {{ icon('activity') }}
+    <div>
+      <strong>AI forecast: {{ alert.risk|lower }} shortage risk for {{ alert.group }} in {{ alert.city }}</strong>
+      <p>Hospitals expect about <strong>{{ alert.predicted|round|int }} units</strong> of {{ alert.group }} to be needed in the week of {{ alert.week_start }}
+        ({{ alert.trend|lower }}, {{ '%+.0f'|format(alert.change) }}% vs. the last 4 weeks), but only <strong>{{ alert.units }}</strong> unit{{ '' if alert.units == 1 else 's' }} in stock and <strong>{{ alert.donors }}</strong> available donor{{ '' if alert.donors == 1 else 's' }} are registered there.
+        <a href="{{ url_for('forecast.forecast') }}">How this is predicted</a></p>
+    </div>
+  </div>
+{% endif %}
+{% if not searched %}
+  <div class="empty-state">
+    <span class="empty-icon">{{ icon('search') }}</span>
+    <h3>Start your search</h3>
+    <p>Choose a blood group, city or availability and press <strong>Search donors</strong> – or search with no filters to browse everyone.</p>
+  </div>
+{% elif not donors %}
+  <div class="empty-state">
+    <span class="empty-icon">{{ icon('droplet') }}</span>
+    <h3>No donors found</h3>
+    <p>No registered donors match these filters yet. Try another city, include compatible groups, or post an emergency request so donors can find you.</p>
+    <div class="empty-actions">
+      <button type="button" class="btn btn-ghost" data-clear-filters>{{ icon('rotate') }} Clear filters</button>
+      <a href="{{ url_for('emergency.emergency') }}" class="btn btn-primary">{{ icon('alert') }} Post emergency request</a>
+    </div>
+  </div>
+{% else %}
+  <div class="results-head">
+    <p><strong>{{ donors|length }}</strong> donor{{ 's' if donors|length != 1 }} found
+      {% if filters.blood_group %} for <span class="chip">{{ filters.blood_group }}</span>{% endif %}
+      {% if filters.compatible and groups|length > 1 %} incl. compatible {% for gr in groups if gr != filters.blood_group %}<span class="chip chip-soft">{{ gr }}</span>{% endfor %}{% endif %}
+      {% if filters.city %} in <span class="chip">{{ filters.city }}</span>{% endif %}
+      {% if filters.availability %} · <span class="chip">{{ filters.availability }}</span>{% endif %}
+    </p>
+    {% if filters.compatible %}<p class="muted small">{{ icon('info') }} Compatibility shown is a general reference only. Cross-matching must be done by a blood bank.</p>{% endif %}
+  </div>
+  <div class="donor-grid">
+    {% for d in donors %}
+    <article class="donor-card" style="--i: {{ loop.index0 }}">
+      <div class="donor-top">
+        <span class="blood-badge">{{ d.blood_group }}</span>
+        <div class="donor-meta">
+          <h3>{{ d.full_name }}</h3>
+          <p>{{ icon('map-pin') }} {{ d.city }}</p>
+        </div>
+      </div>
+      <div class="donor-tags">
+        {{ avail_badge(d.availability) }}
+        {% if d.total_donations %}<span class="badge badge-soft">{{ icon('heart') }} {{ d.total_donations }} donation{{ 's' if d.total_donations != 1 }}</span>{% endif %}
+        {% if d.is_test_data %}<span class="badge badge-outline" title="Sample record for demonstration">Test data</span>{% endif %}
+      </div>
+      <div class="donor-contact">
+        {% if d.contact_visible %}
+          <a class="btn btn-primary btn-sm" href="tel:{{ d.phone }}">{{ icon('phone') }} {{ d.phone }}</a>
+          <a class="btn btn-ghost btn-sm" href="mailto:{{ d.email }}" title="{{ d.email }}">{{ icon('mail') }} Email</a>
+        {% elif not current_user %}
+          <a class="btn btn-ghost btn-sm btn-block" href="{{ url_for('auth.login', next=url_for('main.search')) }}">{{ icon('lock') }} Log in to view contact</a>
+        {% else %}
+          <span class="contact-private">{{ icon('lock') }} Donor has chosen not to share contact details</span>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+{% endif %}

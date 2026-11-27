@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Trace a Blood Unit{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('shield') }} Vein-to-vein transparency</span>
+    <h1>Trace a blood unit</h1>
+    <p>Enter a unit code (for example <code>U-00012</code>) to see its journey: where it was collected, when a hospital verified it, and where it went. Donor and patient identities stay private.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container panel-narrow">
+    <form method="get" action="{{ url_for('live.trace') }}" class="panel trace-form">
+      <label for="unit" class="sr-only">Unit code</label>
+      <input id="unit" name="unit" class="input" value="{{ query }}" placeholder="U-00012" maxlength="12" autocomplete="off">
+      <button class="btn btn-primary">{{ icon('search') }} Trace</button>
+    </form>
+
+    {% if query and not unit %}
+    <div class="empty-state"><span class="empty-icon">{{ icon('search') }}</span><h3>No unit {{ query }}</h3><p>Check the code on the bag label or the hospital’s receipt.</p></div>
+    {% elif unit %}
+    {% set code = 'U-%05d'|format(unit.id) %}
+    {% set expired = unit.status == 'Available' and unit.expires_on < today %}
+    <article class="panel dash-section">
+      <header class="panel-head">
+        <h3><code>{{ code }}</code> · {{ unit.blood_group }} {{ unit.component }}</h3>
+        {% if expired %}<span class="badge badge-danger">Expired</span>
+        {% elif unit.status == 'Available' %}<span class="badge badge-success">In stock</span>
+        {% elif unit.status == 'Issued' %}<span class="badge badge-info">Issued</span>
+        {% else %}<span class="badge badge-muted">{{ unit.status }}</span>{% endif %}
+      </header>
+      <ol class="trace-steps">
+        <li class="done"><strong>Collected</strong> on {{ unit.collected_on.strftime('%d %b %Y') }} at {{ unit.hospital_name }}
+          <small class="muted">{% if unit.donor_code %}Donation by donor {{ unit.donor_code }}{% else %}Entered as existing hospital stock{% endif %}</small></li>
+        {% if unit.verified_at %}
+        <li class="done"><strong>Verified</strong> {{ unit.verified_at.strftime('%d %b %Y, %H:%M') }} by {{ unit.verified_by_name }}</li>
+        {% endif %}
+        <li class="done"><strong>Added to stock</strong> {{ unit.created_at.strftime('%d %b %Y, %H:%M') }} · usable until {{ unit.expires_on.strftime('%d %b %Y') }}</li>
+        {% if unit.status == 'Issued' %}
+        <li class="done"><strong>Issued</strong> {{ unit.issued_at.strftime('%d %b %Y, %H:%M') if unit.issued_at else '' }}
+          {% if unit.issued_request_id %}to emergency request #{{ unit.issued_request_id }} at {{ unit.request_hospital }} ({{ unit.urgency }}, request {{ unit.request_status|lower }}){% else %}for a patient at {{ unit.hospital_name }}{% endif %}</li>
+        {% elif unit.status == 'Discarded' %}
+        <li class="done"><strong>Discarded</strong> (expired before use)</li>
+        {% elif expired %}
+        <li><strong>Expired</strong> on {{ unit.expires_on.strftime('%d %b %Y') }}, waiting to be discarded</li>
+        {% else %}
+        <li><strong>Waiting for a patient</strong>: available now at {{ unit.hospital_name }}</li>
+        {% endif %}
+      </ol>
+      <p class="muted small">Each step is also in the tamper-evident <a href="{{ url_for('live.live') }}">live log</a>.</p>
+    </article>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

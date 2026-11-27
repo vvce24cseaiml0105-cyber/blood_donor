@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Mysuru Hospitals Map{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('map-pin') }} Mysuru</span>
+    <h1>Hospitals in Mysuru</h1>
+    <p>Major government and private hospitals in Mysuru, plus the donors registered in Mysuru district. Select a hospital on the map or in the list to see its details and directions.</p>
+    <div class="ka-stats">
+      <div><strong>{{ totals.hospitals }}</strong><span>Hospitals</span></div>
+      <div><strong>{{ totals.government }}</strong><span>Government</span></div>
+      <div><strong>{{ totals.private }}</strong><span>Private</span></div>
+      <div><strong>{{ totals.donors }}</strong><span>Donors in Mysuru</span></div>
+      <div><strong>{{ totals.available }}</strong><span>Available now</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container ka-layout">
+    <div class="ka-map-wrap panel">
+      <div id="ka-map" class="ka-map" role="region" aria-label="Map of hospitals in Mysuru">
+        <noscript><p class="muted">Turn on JavaScript to see the interactive map. The full hospital list is below.</p></noscript>
+      </div>
+      <div class="ka-legend" aria-hidden="true">
+        <span><i class="ka-dot ka-dot-gov"></i> Government hospital</span>
+        <span><i class="ka-dot ka-dot-1"></i> Private hospital</span>
+      </div>
+    </div>
+
+    <aside class="ka-side panel">
+      <div class="field">
+        <label for="ka-filter">Find a hospital or area</label>
+        <div class="input-wrap with-lead">
+          <span class="input-lead">{{ icon('search') }}</span>
+          <input id="ka-filter" type="search" class="input" placeholder="e.g. JSS, Kuvempunagar" autocomplete="off">
+        </div>
+      </div>
+
+      <div id="ka-detail" class="ka-detail" hidden></div>
+
+      <ul class="ka-list" id="ka-list">
+        {% for h in hospitals %}
+        <li>
+          <button type="button" class="ka-item" data-index="{{ loop.index0 }}"
+                  data-search="{{ (h.name ~ ' ' ~ h.area ~ ' ' ~ h.type)|lower }}">
+            <span class="ka-item-name">{{ h.name }}<small>{{ h.area }}</small></span>
+            <span class="ka-item-meta">
+              <span class="badge {{ 'badge-info' if h.type == 'Government' else 'badge-muted' }}">{{ 'Govt' if h.type == 'Government' else 'Private' }}</span>
+            </span>
+          </button>
+        </li>
+        {% endfor %}
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section section-tint" id="hospitals">
+  <div class="container ka-bottom">
+    <div class="panel">
+      <header class="panel-head"><h3>{{ icon('hospital') }} Hospital directory</h3></header>
+      <div class="table-wrap">
+        <table class="table table-hover">
+          <thead><tr><th>Hospital</th><th>Area</th><th>Type</th><th class="num">Units in stock</th><th>Stock confirmed by hospital</th><th></th></tr></thead>
+          <tbody>
+            {% for h in hospitals %}
+            <tr>
+              <td><strong>{{ h.name }}</strong></td>
+              <td>{{ h.area }}</td>
+              <td><span class="badge {{ 'badge-info' if h.type == 'Government' else 'badge-muted' }}">{{ h.type }}</span></td>
+              <td class="num"><strong>{{ h.units }}</strong></td>
+              <td>{% if h.confirmed %}<small>{{ h.confirmed }}</small>{% else %}<small class="muted">Not yet</small>{% endif %}</td>
+              <td class="actions"><a href="{{ h.maps_url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">{{ icon('map-pin') }} Directions</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <header class="panel-head"><h3>{{ icon('droplet') }} Donors in Mysuru</h3></header>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Blood group</th><th class="num">Registered</th><th class="num">Available</th><th></th></tr></thead>
+          <tbody>
+            {% for bg, g in groups.items() %}
+            <tr>
+              <td><span class="chip">{{ bg }}</span></td>
+              <td class="num">{{ g.total }}</td>
+              <td class="num">{{ g.available }}</td>
+              <td class="actions"><a href="{{ url_for('main.search', blood_group=bg, city='Mysuru') }}" class="btn btn-ghost btn-sm">{{ icon('search') }} Find</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <p class="disclaimer ka-note">{{ icon('info') }} Map pins are approximate. Use <strong>Directions</strong> for the exact address, and call the hospital or its blood bank to confirm blood availability before you travel.</p>
+  </div>
+</section>
+
+<script type="application/json" id="ka-data">{{ hospitals|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/hospital-map.js') }}" defer></script>
+{% endblock %}

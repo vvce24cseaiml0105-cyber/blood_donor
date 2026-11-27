@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Blood Donation Camps{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('calendar') }} Voluntary blood donation camps</span>
+    <h1>Upcoming donation camps in Mysuru</h1>
+    <p>Camps organised by hospitals and blood centres. Registered donors can sign up in one click, and organisers see how many donors to expect.</p>
+    {% if organiser %}<p><span class="badge badge-soft">Showing camps by {{ organiser }}</span> <a href="{{ url_for('camps.camps') }}">Show all</a></p>{% endif %}
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="camp-grid">
+      {% for c in camps %}
+      <article class="panel camp-card">
+        <div class="camp-date"><strong>{{ c.camp_date.strftime('%d') }}</strong><span>{{ c.camp_date.strftime('%b') }}</span><small>{{ c.camp_date.strftime('%a') }}</small></div>
+        <div class="camp-body">
+          <h3>{{ c.title }}</h3>
+          <p>{{ icon('map-pin') }} {{ c.venue }}, {{ c.town }}</p>
+          <p>{{ icon('clock') }} {{ (c.start_time|string)[:5] }}–{{ (c.end_time|string)[:5] }} · {{ icon('hospital') }} {{ c.organiser }}</p>
+          {% if c.contact %}<p>{{ icon('phone') }} <a href="tel:{{ c.contact }}">{{ c.contact }}</a></p>{% endif %}
+          <div class="camp-foot">
+            <span class="badge badge-muted">{{ c.registered }} donor{{ '' if c.registered == 1 else 's' }} registered</span>
+            {% if c.is_demo %}<span class="badge badge-outline">Demo</span>{% endif %}
+            {% if current_user and current_user.role == 'donor' %}
+              <form method="post" action="{{ url_for('camps.register', camp_id=c.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if c.id in mine %}
+                <input type="hidden" name="action" value="cancel">
+                <button class="btn btn-ghost btn-sm">{{ icon('check') }} Registered · cancel</button>
+                {% else %}
+                <button class="btn btn-primary btn-sm">{{ icon('heart') }} I’ll donate here</button>
+                {% endif %}
+              </form>
+            {% elif not current_user %}
+              <a href="{{ url_for('auth.login', next=url_for('camps.camps')) }}" class="btn btn-ghost btn-sm">Log in as a donor to register</a>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">{{ icon('calendar') }}</span><h3>No upcoming camps</h3><p>Hospitals publish camps here. Check back soon, or <a href="{{ url_for('auth.register') }}">register as a donor</a> to be ready.</p></div>
+      {% endfor %}
+    </div>
+
+    {% if can_create %}
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('user-plus') }} Publish a camp</h3></header>
+      <form method="post" action="{{ url_for('camps.create') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+          <div class="field"><label for="cp-t">Title</label><input id="cp-t" name="title" class="input" required maxlength="150" placeholder="e.g. Voluntary blood donation camp"></div>
+          <div class="field"><label for="cp-o">Organiser</label>
+            {% if fixed_organiser %}<input id="cp-o" class="input" value="{{ fixed_organiser }}" disabled>
+            {% else %}<select id="cp-o" name="organiser" class="input" required>{% for h in hospitals %}<option>{{ h }}</option>{% endfor %}</select>{% endif %}</div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="cp-v">Venue</label><input id="cp-v" name="venue" class="input" required maxlength="200" placeholder="e.g. Maharaja’s College grounds"></div>
+          <div class="field"><label for="city">Town</label>
+            <select id="city" name="town" class="input" required>{% for t in KA_CITIES %}<option>{{ t }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="cp-d">Date</label><input id="cp-d" name="camp_date" type="date" class="input" min="{{ today_iso }}" required></div>
+          <div class="field"><label for="cp-c">Contact phone (optional)</label><input id="cp-c" name="contact" class="input" maxlength="40"></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="cp-s">Starts</label><input id="cp-s" name="start_time" type="time" class="input" value="09:00" required></div>
+          <div class="field"><label for="cp-e">Ends</label><input id="cp-e" name="end_time" type="time" class="input" value="14:00" required></div>
+        </div>
+        <button class="btn btn-primary">{{ icon('check') }} Publish camp</button>
+      </form>
+    </article>
+    {% endif %}
+
+    {% if past %}
+    <article class="panel dash-section">
+      <header class="panel-head"><h3>{{ icon('clock') }} Recent camps</h3></header>
+      <ul class="activity-list">
+        {% for c in past %}<li><time>{{ c.camp_date.strftime('%d %b %Y') }}</time><span>{{ c.title }} · {{ c.organiser }} · {{ c.venue }}</span><span class="badge badge-muted">{{ c.registered }} registered</span></li>{% endfor %}
+      </ul>
+    </article>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

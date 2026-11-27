@@ -1,0 +1,147 @@
+{% from "_macros.html" import icon with context %}
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Online Blood Donor Finder connects patients with registered blood donors by blood group and city.">
+  <title>{% block title %}Online Blood Donor Finder{% endblock %} · Blood Donor Finder</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "_icons.html" %}
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="{{ url_for('main.index') }}" aria-label="Online Blood Donor Finder home">
+        <span class="brand-mark">{{ icon('droplet') }}</span>
+        <span class="brand-text">Blood Donor Finder<small>Every drop counts</small></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
+        {{ icon('menu', 'icon-open') }}{{ icon('x', 'icon-close') }}
+      </button>
+
+      <nav class="nav-menu" id="nav-menu" aria-label="Main">
+        {% set ep = request.endpoint or '' %}
+        <a href="{{ url_for('main.index') }}" class="nav-link {% if ep == 'main.index' %}active{% endif %}">Home</a>
+        <a href="{{ url_for('main.search') }}" class="nav-link {% if ep.startswith('main.search') %}active{% endif %}">Find Donors</a>
+        <a href="{{ url_for('live.availability') }}" class="nav-link {% if ep == 'live.availability' %}active{% endif %}">Blood Availability</a>
+        <a href="{{ url_for('live.directory') }}" class="nav-link {% if ep in ('live.directory', 'main.hospital_map') %}active{% endif %}">Blood Centres</a>
+        <a href="{{ url_for('camps.camps') }}" class="nav-link {% if ep.startswith('camps') %}active{% endif %}">Camps</a>
+        <a href="{{ url_for('forecast.forecast') }}" class="nav-link {% if ep.startswith('forecast') %}active{% endif %}">AI Forecast</a>
+        <a href="{{ url_for('live.live') }}" class="nav-link {% if ep in ('live.live', 'live.trace') %}active{% endif %}">Live Log</a>
+        <a href="{{ url_for('emergency.emergency') }}" class="nav-link nav-emergency {% if ep.startswith('emergency') %}active{% endif %}"><span class="dot pulse"></span>Emergency</a>
+        {% if current_user %}
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if ep.startswith('admin') and ep != 'admin.datalog' %}active{% endif %}">{{ 'Owner' if current_user.is_owner else 'Admin' }}</a>
+            <a href="{{ url_for('admin.datalog') }}" class="nav-icon {% if ep == 'admin.datalog' %}active{% endif %}" title="Data log: all activity &amp; Excel" aria-label="Data log">{{ icon('grid') }}<span class="nav-icon-label">Data log</span></a>
+          {% elif current_user.role == 'hospital' %}
+            <a href="{{ url_for('hospital.dashboard') }}" class="nav-link {% if ep.startswith('hospital.') %}active{% endif %}">Blood bank</a>
+          {% elif current_user.role == 'finder' %}
+            <a href="{{ url_for('finder.dashboard') }}" class="nav-link {% if ep.startswith('finder') %}active{% endif %}">My account</a>
+          {% else %}
+            <a href="{{ url_for('donor.dashboard') }}" class="nav-link {% if ep.startswith('donor') %}active{% endif %}">Dashboard</a>
+          {% endif %}
+          <form action="{{ url_for('auth.logout') }}" method="post" class="nav-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm">{{ icon('log-out') }} Logout</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.register') }}" class="nav-link {% if ep == 'auth.register' %}active{% endif %}">Register</a>
+          <a href="{{ url_for('auth.owner_login') }}" class="nav-icon {% if ep == 'auth.owner_login' %}active{% endif %}" title="Owner login">{{ icon('shield') }}<span class="nav-icon-label">Owner</span></a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm">{{ icon('log-in') }} Login</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <div class="flash-stack" aria-live="polite">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="flash flash-{{ category }}" role="status">
+        {{ icon('check-circle' if category == 'success' else ('alert' if category == 'error' else 'info')) }}
+        <span>{{ message }}</span>
+        <button type="button" class="flash-close" aria-label="Dismiss" data-dismiss>{{ icon('x') }}</button>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if current_user and current_user.role == 'admin' %}
+  <nav class="side-rail" aria-label="{{ 'Owner' if current_user.is_owner else 'Admin' }} shortcuts">
+    <span class="side-rail-title">{{ 'Owner' if current_user.is_owner else 'Admin' }}</span>
+    <a href="{{ url_for('admin.datalog') }}" class="{{ 'active' if request.endpoint == 'admin.datalog' and request.args.get('sheet', 'Activity log') == 'Activity log' }}">{{ icon('grid') }}<span>Spreadsheet: all activity</span></a>
+    <a href="{{ url_for('admin.datalog', sheet='Logins') }}" class="{{ 'active' if request.args.get('sheet') == 'Logins' }}">{{ icon('log-in') }}<span>Logins &amp; logouts</span></a>
+    <a href="{{ url_for('admin.datalog', sheet='Donations') }}" class="{{ 'active' if request.args.get('sheet') == 'Donations' }}">{{ icon('heart') }}<span>Donations</span></a>
+    <a href="{{ url_for('admin.datalog', sheet='Blood units') }}" class="{{ 'active' if request.args.get('sheet') == 'Blood units' }}">{{ icon('droplet') }}<span>Blood units</span></a>
+    <a href="{{ url_for('admin.datalog', sheet='Requests') }}" class="{{ 'active' if request.args.get('sheet') == 'Requests' }}">{{ icon('alert') }}<span>Requests</span></a>
+    <a href="{{ url_for('admin.export_xlsx') }}">{{ icon('layers') }}<span>Download Excel file</span></a>
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">{{ icon('sliders') }}<span>{{ 'Owner' if current_user.is_owner else 'Admin' }} panel</span></a>
+  </nav>
+  {% endif %}
+  {% if DEMO_DATA %}
+  <div class="demo-strip" role="note">{{ icon('info') }} <strong>Demonstration data:</strong> blood stock figures on this site are sample values for a project demo, not real hospital stock. Always call the hospital.</div>
+  {% endif %}
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-light" href="{{ url_for('main.index') }}">
+          <span class="brand-mark">{{ icon('droplet') }}</span>
+          <span class="brand-text">Blood Donor Finder<small>Every drop counts</small></span>
+        </a>
+        <p>A cloud-ready platform connecting people who need blood with voluntary donors in their city. Built for SDG 11 – Sustainable Cities and Communities.</p>
+      </div>
+      <div>
+        <h4>Platform</h4>
+        <a href="{{ url_for('main.search') }}">Find Donors</a>
+        <a href="{{ url_for('live.availability') }}">Blood Availability</a>
+        <a href="{{ url_for('live.directory') }}">Blood Centre Directory</a>
+        <a href="{{ url_for('camps.camps') }}">Donation Camps</a>
+        <a href="{{ url_for('main.hospital_map') }}">Mysuru Hospitals Map</a>
+        <a href="{{ url_for('live.trace') }}">Trace a Blood Unit</a>
+        <a href="{{ url_for('forecast.forecast') }}">AI Shortage Forecast</a>
+        <a href="{{ url_for('live.live') }}">Live Donation Log</a>
+        <a href="{{ url_for('auth.register') }}">Become a Donor</a>
+        <a href="{{ url_for('auth.register_finder') }}">Register to Find Donors</a>
+        <a href="{{ url_for('emergency.emergency') }}">Emergency Requests</a>
+      </div>
+      <div>
+        <h4>Account</h4>
+        {% if current_user %}
+          <a href="{{ {'admin': url_for('admin.dashboard'), 'finder': url_for('finder.dashboard'), 'hospital': url_for('hospital.dashboard')}.get(current_user.role, url_for('donor.dashboard')) }}">My Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Login</a>
+          <a href="{{ url_for('auth.register') }}">Register</a>
+          <a href="{{ url_for('auth.owner_login') }}">{{ icon('shield') }} Owner login</a>
+        {% endif %}
+        <a href="{{ url_for('main.index') }}#about">About</a>
+      </div>
+      <div>
+        <h4>Technology</h4>
+        <span>{{ icon('server') }} Flask · MySQL</span>
+        <span>{{ icon('cloud') }} Firebase · Google Cloud Run</span>
+        <span>{{ icon('layers') }} Federated learning · secure aggregation</span>
+        <span>{{ icon('shield') }} CSRF · hashed passwords</span>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© {{ current_year }} Online Blood Donor Finder · College mini-project.</p>
+      <p class="disclaimer">{{ icon('info') }} This platform only helps people connect. It does not provide medical advice or confirm blood availability. Donor eligibility and compatibility must be confirmed by a licensed blood bank or hospital.</p>
+    </div>
+  </footer>
+
+  <datalist id="ka-hospitals">{% for h in KA_HOSPITALS %}<option value="{{ h }}">{% endfor %}</datalist>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

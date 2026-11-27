@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, city_select with context %}
+{% block title %}Find Blood Donors{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('search') }} Donor directory</span>
+    <h1>Find blood donors near you</h1>
+    <p>Search registered donors in Mysuru district by blood group, town and availability. Results come live from the donor database.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container search-layout">
+    <aside class="filter-panel glass">
+      <form id="search-form" method="get" action="{{ url_for('main.search') }}" data-results-url="{{ url_for('main.search_results') }}">
+        <input type="hidden" name="searched" value="1">
+        <h3>{{ icon('filter') }} Filters</h3>
+
+        <div class="field">
+          <label>Blood group</label>
+          <div class="bg-picker bg-picker-sm" role="radiogroup" aria-label="Blood group">
+            <label class="bg-option"><input type="radio" name="blood_group" value="" {% if not filters.blood_group %}checked{% endif %}><span>Any</span></label>
+            {% for bg in BLOOD_GROUPS %}
+            <label class="bg-option"><input type="radio" name="blood_group" value="{{ bg }}" {% if filters.blood_group == bg %}checked{% endif %}><span>{{ bg }}</span></label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <label class="check check-sm">
+          <input type="checkbox" name="compatible" value="1" {% if filters.compatible %}checked{% endif %}>
+          <span>Include compatible donor groups <small class="muted">(general red-cell reference)</small></span>
+        </label>
+
+        <div class="field">
+          <label for="city">Town</label>
+          {{ city_select(filters.city, any_label='All of Mysuru district', required=False) }}
+        </div>
+
+        <div class="field">
+          <label for="availability">Availability</label>
+          <select id="availability" name="availability" class="input">
+            <option value="">Any status</option>
+            {% for a in AVAILABILITY %}<option value="{{ a }}" {% if filters.availability == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary btn-block">{{ icon('search') }} Search donors</button>
+          <button type="button" class="btn btn-ghost btn-block" data-clear-filters>{{ icon('rotate') }} Clear filters</button>
+        </div>
+
+        {% if not current_user %}
+        <div class="hint">
+          {{ icon('lock') }}
+          <p><a href="{{ url_for('auth.login', next=url_for('main.search')) }}">Log in</a> to view contact details of donors who consented to share them.</p>
+        </div>
+        {% endif %}
+      </form>
+    </aside>
+
+    <div class="results-panel" id="results" aria-live="polite" aria-busy="false">
+      {% include "results.html" %}
+    </div>
+  </div>
+</section>
+{% endblock %}

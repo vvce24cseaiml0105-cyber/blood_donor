@@ -1,0 +1,19 @@
+# Never put secrets or local state into the image
+.env
+.git
+.vscode
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.log
+federated/hospitals/
+federated/output/
+firebase-public/
+.firebase/
+tests/
+
+# Cloud Run secrets file
+deployment/cloudrun.env.yaml
+database/export/

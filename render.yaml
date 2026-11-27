@@ -1,0 +1,38 @@
+# Render Blueprint: free web service running the Flask app from the Dockerfile.
+# Database: a free hosted MySQL (Aiven). Secret values are entered in the Render dashboard.
+services:
+  - type: web
+    name: blood-donor-finder
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: BEHIND_PROXY
+        value: "true"
+      - key: SESSION_HOURS
+        value: "2"
+      - key: DB_SSL_CA
+        value: /app/deployment/aiven-ca.pem
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: blood_donor_finder
+      - key: ADMIN_NAME
+        value: Platform Administrator
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

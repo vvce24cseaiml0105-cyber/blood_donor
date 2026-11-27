@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Data log · {{ current }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('lock') }} Administrators only</span>
+    <h1>Data log</h1>
+    <p>A spreadsheet view of everything the system records: the same sheets as the Excel file, read live from the database, so you don’t need Excel to see it. Switch sheets with the tabs or the side icons. Opening this page is itself recorded in the audit log.</p>
+    <div class="fl-meta">
+      <a href="{{ url_for('admin.export_xlsx') }}" class="btn btn-primary btn-sm">{{ icon('layers') }} Open everything in Excel</a>
+      <a href="{{ url_for('admin.datalog_xlsx', sheet=current) }}" class="btn btn-ghost btn-sm">{{ icon('layers') }} Download “{{ current }}” in Excel</a>
+      <a href="{{ url_for('admin.datalog_csv', sheet=current) }}" class="btn btn-ghost btn-sm">CSV</a>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-sm">Back to admin</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <nav class="tabs" aria-label="Data log sheets">
+      {% for n in names %}
+      <a href="{{ url_for('admin.datalog', sheet=n) }}" class="tab {% if n == current %}active{% endif %}">{{ n }} <span class="badge badge-muted">{{ counts[n] }}</span></a>
+      {% endfor %}
+    </nav>
+
+    <article class="panel">
+      <header class="panel-head">
+        <h3>{{ icon('grid') }} {{ current }} <small class="muted">· {{ rows|length }} row{{ '' if rows|length == 1 else 's' }}</small></h3>
+        <div class="input-wrap with-lead datalog-search">
+          <span class="input-lead">{{ icon('search') }}</span>
+          <input type="search" class="input" placeholder="Filter rows…" data-log-filter autocomplete="off" aria-label="Filter rows">
+        </div>
+      </header>
+      {% if rows %}
+      <div class="table-wrap datalog-wrap">
+        <table class="table table-hover datalog" id="datalog">
+          <thead>
+            <tr class="sheet-letters"><th class="sheet-corner"></th>{% for h in headers %}<th>{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0] }}</th>{% endfor %}</tr>
+            <tr class="sheet-head"><th class="sheet-rownum">1</th>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr><td class="sheet-rownum">{{ loop.index + 1 }}</td>{% for v in row %}<td>{% if v is none %}<span class="muted">—</span>{% elif v.strftime is defined %}{{ v.strftime('%d %b %Y, %H:%M') if v.hour is defined else v.strftime('%d %b %Y') }}{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <nav class="sheet-tabs" aria-label="Sheets">
+        {% for n in names %}<a href="{{ url_for('admin.datalog', sheet=n) }}" class="{{ 'active' if n == current }}">{{ n }}</a>{% endfor %}
+      </nav>
+      <p class="muted small" id="datalog-count" aria-live="polite"></p>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">{{ icon('grid') }}</span><h3>No rows yet</h3><p>Nothing has been recorded in “{{ current }}” so far.</p></div>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/datalog.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="section error-page">
+  <div class="container">
+    <div class="empty-state error-card">
+      <span class="error-code">{{ code }}</span>
+      <h1>{{ title }}</h1>
+      <p>{{ message }}</p>
+      <div class="empty-actions">
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary">{{ icon('droplet') }} Back to home</a>
+        <a href="{{ url_for('main.search') }}" class="btn btn-ghost">{{ icon('search') }} Find donors</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

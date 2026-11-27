@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, field_error, invalid, city_select with context %}
+{% block title %}Register to Find Donors{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container auth-grid auth-grid-wide">
+    <aside class="auth-aside reveal">
+      <span class="eyebrow eyebrow-light">{{ icon('search') }} Need blood?</span>
+      <h1>Find donors.<br>Fast.</h1>
+      <p>A free donor-finder account lets you contact donors who have agreed to share their details, and follow your emergency requests in one place.</p>
+      <ul class="aside-list">
+        <li><span>{{ icon('phone') }}</span><div><strong>See donor contacts</strong><small>Only from donors who consented to share them.</small></div></li>
+        <li><span>{{ icon('activity') }}</span><div><strong>Track your requests</strong><small>See status changes and units issued as they happen.</small></div></li>
+        <li><span>{{ icon('shield') }}</span><div><strong>Recorded &amp; transparent</strong><small>Every login and logout is logged on your account.</small></div></li>
+      </ul>
+      <p class="aside-note">{{ icon('info') }} Want to give blood instead? <a href="{{ url_for('auth.register') }}">Register as a donor</a>.</p>
+    </aside>
+
+    <div class="auth-card reveal">
+      <div class="auth-head">
+        <h2>Donor finder registration</h2>
+        <p>Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.register_finder') }}" novalidate data-validate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset>
+          <legend>Your details</legend>
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="full_name">Full name</label>
+              <input id="full_name" name="full_name" type="text" class="input{{ invalid(errors, 'full_name') }}" value="{{ form.get('full_name', '') }}"
+                     required minlength="2" maxlength="100" pattern="[A-Za-z][A-Za-z .'\-]{1,99}" autocomplete="name"
+                     data-error="Use 2-100 letters (spaces, dots, apostrophes and hyphens allowed).">
+              {{ field_error(errors, 'full_name') }}
+            </div>
+            <div class="field">
+              <label for="phone">Phone number</label>
+              <input id="phone" name="phone" type="tel" class="input{{ invalid(errors, 'phone') }}" value="{{ form.get('phone', '') }}"
+                     required pattern="\+?[0-9\s\-]{10,18}" autocomplete="tel" placeholder="e.g. 9876543210" data-error="Enter a valid phone number (10-14 digits, optional +).">
+              {{ field_error(errors, 'phone') }}
+            </div>
+            <div class="field">
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" class="input{{ invalid(errors, 'email') }}" value="{{ form.get('email', '') }}"
+                     required maxlength="120" autocomplete="email" placeholder="you@example.com" data-error="Enter a valid email address.">
+              {{ field_error(errors, 'email') }}
+            </div>
+            <div class="field span-2">
+              <label for="city">Town (Mysuru district)</label>
+              {{ city_select(form.get('city', ''), errors) }}
+              {{ field_error(errors, 'city') }}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Security</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="password">Password</label>
+              <div class="input-wrap">
+                <input id="password" name="password" type="password" class="input{{ invalid(errors, 'password') }}" required minlength="8" maxlength="128"
+                       pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,128}" autocomplete="new-password" data-strength="#pw-strength"
+                       data-error="At least 8 characters with a letter and a number.">
+                <button type="button" class="input-icon" data-toggle-password="#password" aria-label="Show password">{{ icon('eye') }}</button>
+              </div>
+              <div class="strength" id="pw-strength"><span></span></div>
+              {{ field_error(errors, 'password') }}
+            </div>
+            <div class="field">
+              <label for="confirm_password">Confirm password</label>
+              <input id="confirm_password" name="confirm_password" type="password" class="input{{ invalid(errors, 'confirm_password') }}" required
+                     autocomplete="new-password" data-match="#password" data-error="Passwords do not match.">
+              {{ field_error(errors, 'confirm_password') }}
+            </div>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">{{ icon('user-plus') }} Create finder account</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

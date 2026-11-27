@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}AI Blood Shortage Forecast{% endblock %}
+
+{% macro retrain_form(label='Run federated training') %}
+  {% if current_user and current_user.role == 'admin' %}
+  <form method="post" action="{{ url_for('forecast.train') }}" class="fl-train-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary btn-sm">{{ icon('rotate') }} {{ label }}</button>
+  </form>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">{{ icon('activity') }} Federated learning</span>
+    <h1>AI blood-shortage forecast</h1>
+    <p>Hospitals in Mysuru train one shared AI model to predict next week's blood demand <strong>without sending their records to anyone</strong>. Only model weights travel to our cloud server, which combines them with Federated Averaging (FedAvg).</p>
+    {% if model %}
+    <div class="fl-meta">
+      <span class="badge badge-soft">{{ icon('hospital') }} {{ model.hospitals|length }} hospitals</span>
+      <span class="badge badge-soft">{{ icon('rotate') }} {{ model.rounds }} rounds · {{ model.algorithm }}</span>
+      {% set sa = model.get('secure_aggregation') or {} %}
+      <span class="badge {{ 'badge-success' if sa.get('enabled') else 'badge-muted' }}">{{ icon('lock') }} Secure aggregation {{ 'on' if sa.get('enabled') else 'off' }}</span>
+      <span class="badge {{ 'badge-success' if model.differential_privacy.enabled else 'badge-muted' }}">{{ icon('shield') }} Differential privacy {{ 'on (noise ' ~ model.differential_privacy.noise_multiplier ~ ')' if model.differential_privacy.enabled else 'off' }}</span>
+      <span class="badge badge-muted">{{ icon('clock') }} Trained {{ model.trained_at.replace('T', ' ') }}</span>
+      {{ retrain_form('Retrain now') }}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{% if not model %}
+<section class="section section-tight">
+  <div class="container">
+    <div class="empty-state">
+      <span class="empty-icon">{{ icon('activity') }}</span>
+      <h3>The model has not been trained yet</h3>
+      <p>Run <code>flask --app app fl-train</code> in the terminal{% if current_user and current_user.role == 'admin' %}, or press the button below{% endif %}.</p>
+      <div class="empty-actions">{{ retrain_form() }}</div>
+    </div>
+  </div>
+</section>
+{% else %}
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="panel">
+      <header class="panel-head">
+        <h3>{{ icon('alert') }} Shortage risk in {{ model.forecast.city }} · week of {{ model.forecast.week_start }}</h3>
+      </header>
+      <p class="muted small">Predicted demand comes from the federated model. Each hospital runs it on its own data and shares only its total per blood group. Units in stock and available donors are live from this site's database. Risk compares supply (units + donors, one unit per donor) with predicted demand.</p>
+      <div class="table-wrap">
+        <table class="table table-hover fl-table">
+          <thead>
+            <tr><th>Blood group</th><th class="num">Predicted demand<br><small>units next week</small></th><th class="num">Last 4 weeks<br><small>avg units / week</small></th><th>Trend</th><th class="num">Units in stock<br><small>not expired</small></th><th class="num">Available donors<br><small>registered here</small></th><th>Shortage risk</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for r in table %}
+            <tr>
+              <td><span class="chip">{{ r.group }}</span></td>
+              <td class="num"><strong>{{ r.predicted|round|int }}</strong></td>
+              <td class="num">{{ r.recent|round(1) }}</td>
+              <td><span class="fl-trend fl-trend-{{ r.trend|lower }}">{{ '▲' if r.trend == 'Rising' else ('▼' if r.trend == 'Falling' else '■') }} {{ r.trend }} {{ '%+.0f'|format(r.change) }}%</span></td>
+              <td class="num">{{ r.units }}</td>
+              <td class="num">{{ r.donors }}</td>
+              <td><span class="badge {{ {'High': 'badge-danger', 'Medium': 'badge-warn', 'Low': 'badge-success'}[r.risk] }}">{{ r.risk }}</span></td>
+              <td><a href="{{ url_for('main.search', blood_group=r.group, city=model.forecast.city) }}" class="btn btn-ghost btn-sm">{{ icon('search') }} Donors</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if table|selectattr('risk', 'equalto', 'High')|list %}
+      <p class="fl-cta">{{ icon('heart') }} Not enough registered donors for some groups. <a href="{{ url_for('auth.register') }}">Register as a donor</a> or share this page to help close the gap.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-tint">
+  <div class="container">
+    <div class="section-head">
+      <h2>How federated learning works here</h2>
+      <p>The model goes to the data, not the data to the model.</p>
+    </div>
+
+    <div class="fl-arch" aria-label="Federated learning architecture">
+      <div class="fl-hospitals">
+        {% for h in model.hospitals %}
+        <div class="fl-node fl-hospital">
+          <span class="fl-node-icon">{{ icon('hospital') }}</span>
+          <strong>{{ h.name }}</strong>
+          <small>{{ h.kind }}, {{ h.city }}</small>
+          <span class="fl-db">{{ icon('lock') }} Private database · {{ h.samples }} training rows</span>
+          <span class="fl-step">Trains the model locally</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="fl-arrows" aria-hidden="true">
+        <span>model weights only ↓</span>
+        <span>↑ improved global model</span>
+      </div>
+      <div class="fl-node fl-server">
+        <span class="fl-node-icon">{{ icon('cloud') }}</span>
+        <strong>Cloud server (this Flask app)</strong>
+        <small>Federated Averaging: global = Σ (nₖ / n) × weightsₖ</small>
+      </div>
+      <div class="fl-arrows fl-arrows-one" aria-hidden="true"><span>forecast ↓</span></div>
+      <div class="fl-node fl-app">
+        <span class="fl-node-icon">{{ icon('droplet') }}</span>
+        <strong>Blood Donor Finder</strong>
+        <small>Shortage alerts on this page and in donor search</small>
+      </div>
+    </div>
+
+    <ol class="fl-steps">
+      <li><strong>Private data stays put.</strong> Each hospital keeps its weekly blood-demand and donor-supply history in its own database.</li>
+      <li><strong>Server sends the model.</strong> The cloud server sends the current global model (a list of {{ model.weights|length }} numbers) to every hospital.</li>
+      <li><strong>Local training.</strong> Each hospital improves the model on its own data ({{ model.local_epochs }} gradient-descent passes).</li>
+      <li><strong>Only weights go back.</strong> Hospitals return the updated weights and how many rows they trained on. No patient or donor record is sent.</li>
+      <li><strong>FedAvg.</strong> The server averages the weights, giving bigger hospitals proportionally more say.</li>
+      <li><strong>Repeat.</strong> The improved model goes back out. After {{ model.rounds }} rounds it has learned from all hospitals.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container fl-results">
+    <div class="panel">
+      <header class="panel-head"><h3>{{ icon('chart') }} Model error per training round</h3></header>
+      <svg class="fl-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+           aria-label="Validation error fell from {{ chart.first.v }} to {{ chart.last.v }} units per week over {{ model.rounds }} rounds">
+        {% for t in chart.yticks %}
+          <line x1="{{ chart.pad }}" x2="{{ chart.width - chart.pad }}" y1="{{ t.y }}" y2="{{ t.y }}" class="fl-grid"/>
+          <text x="{{ chart.pad - 6 }}" y="{{ t.y + 4 }}" class="fl-axis" text-anchor="end">{{ t.label }}</text>
+        {% endfor %}
+        {% for t in chart.xticks %}
+          <text x="{{ t.x }}" y="{{ chart.height - chart.pad + 18 }}" class="fl-axis" text-anchor="middle">{{ t.label }}</text>
+        {% endfor %}
+        <line x1="{{ chart.pad }}" x2="{{ chart.width - chart.pad }}" y1="{{ chart.central_y }}" y2="{{ chart.central_y }}" class="fl-ref"/>
+        <text x="{{ chart.width - chart.pad }}" y="{{ chart.central_y - 6 }}" class="fl-axis" text-anchor="end">All data pooled: {{ chart.central }}</text>
+        <polyline points="{{ chart.points }}" class="fl-line"/>
+        <circle cx="{{ chart.last.x }}" cy="{{ chart.last.y }}" r="4" class="fl-dot"/>
+        <text x="{{ chart.last.x - 8 }}" y="{{ chart.last.y + 18 }}" class="fl-label" text-anchor="end">Federated: {{ chart.last.v }}</text>
+        <text x="{{ chart.width / 2 }}" y="{{ chart.height - 4 }}" class="fl-axis" text-anchor="middle">Training round</text>
+      </svg>
+      <p class="muted small">Average error (units of blood per week) on weeks each hospital held back for testing. The federated model ends up almost as accurate as pooling every hospital's data in one place, without anyone doing that.</p>
+    </div>
+
+    <div class="panel">
+      <header class="panel-head"><h3>{{ icon('target') }} Does joining help each hospital?</h3></header>
+      <table class="table table-hover fl-table">
+        <thead><tr><th>Hospital</th><th class="num">Training rows</th><th class="num">Error alone</th><th class="num">Error federated</th><th class="num">Better by</th></tr></thead>
+        <tbody>
+          {% for b in model.baselines.local_only %}
+          {% set h = model.hospitals[loop.index0] %}
+          {% set gain = (1 - b.mae_federated / b.mae_alone) * 100 %}
+          <tr>
+            <td>{{ b.hospital }}</td>
+            <td class="num">{{ h.samples }}</td>
+            <td class="num">{{ '%.2f'|format(b.mae_alone) }}</td>
+            <td class="num"><strong>{{ '%.2f'|format(b.mae_federated) }}</strong></td>
+            <td class="num"><span class="badge {{ 'badge-success' if gain > 2 else 'badge-muted' }}">{{ '%+.0f'|format(gain) }}%</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted small">"Alone" means the hospital trains only on its own history. The hospital with the least data gains the most, because it learns seasonal patterns such as the dengue-season surge from the others.</p>
+
+      <h4 class="fl-h4">{{ icon('shield') }} What leaves a hospital</h4>
+      <div class="fl-privacy">
+        <div><span class="badge badge-success">Shared</span><ul><li>Model weights{% if (model.get('secure_aggregation') or {}).get('enabled') %} (masked: only their sum is readable){% endif %}</li><li>Number of training rows</li><li>One error number</li><li>Forecast totals per blood group{% if (model.get('secure_aggregation') or {}).get('enabled') %} (masked){% endif %}</li></ul></div>
+        <div><span class="badge badge-danger">Never shared</span><ul><li>Patient or donor records</li><li>Weekly demand history</li><li>Donor lists and contacts</li></ul></div>
+      </div>
+      {% set sa = model.get('secure_aggregation') or {} %}
+      {% if sa.get('enabled') and sa.get('demo_last_round') %}
+      {% set d = sa.demo_last_round %}
+      <h4 class="fl-h4">{{ icon('lock') }} Secure aggregation: what the server actually receives</h4>
+      <p class="muted small">Each pair of hospitals agrees a secret key (X25519) and adds matching random masks to its update, one with + and one with −. The server gets each update as random-looking numbers, and only the <strong>sum</strong> of all of them is correct, because the masks cancel.</p>
+      <table class="table fl-table">
+        <thead><tr><th>{{ d.hospital }}, last round</th><th class="num">Value 1</th><th class="num">Value 2</th><th class="num">Value 3</th></tr></thead>
+        <tbody>
+          <tr><td>Real update (stays in the hospital)</td>{% for v in d.real %}<td class="num">{{ '%.2f'|format(v) }}</td>{% endfor %}</tr>
+          <tr><td>What the server received</td>{% for v in d.server_received %}<td class="num"><code>{{ '{:,.0f}'.format(v) }}</code></td>{% endfor %}</tr>
+        </tbody>
+      </table>
+      <p class="muted small">Shown here only to demonstrate the method. In a real deployment the server would never have the first row.</p>
+      {% endif %}
+      <p class="muted small">Federated learning reduces what is shared but is not complete security on its own. {% if sa.get('enabled') %}Secure aggregation is on, so the server sees only the combined update and the city-wide forecast, never one hospital’s numbers.{% else %}Secure aggregation is off for this run.{% endif %} Differential privacy (<code>--dp-noise</code>) can also add noise to each update, trading a little accuracy for stronger privacy. Still not covered: recovering when a hospital drops out mid-round, and certificates to prove each hospital’s key is genuine.</p>
+    </div>
+  </div>
+  <div class="container">
+    <p class="disclaimer ka-note">{{ icon('info') }} Demonstration: Hospitals A, B and C use simulated demand data generated by <code>federated/data.py</code>, because real hospital data is not available for this project. The forecast is a planning aid, not medical advice.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

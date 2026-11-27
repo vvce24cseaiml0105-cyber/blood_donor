@@ -1,0 +1,16 @@
+# /etc/systemd/system/blood-donor-finder.service
+[Unit]
+Description=Online Blood Donor Finder (Gunicorn)
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/opt/blood-donor-finder
+EnvironmentFile=/opt/blood-donor-finder/.env
+ExecStart=/opt/blood-donor-finder/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 --access-logfile - --error-logfile - "app:create_app()"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

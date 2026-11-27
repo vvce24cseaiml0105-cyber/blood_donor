@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Owner Login{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container auth-grid">
+    <aside class="auth-aside reveal">
+      <span class="eyebrow eyebrow-light">{{ icon('shield') }} Owner access</span>
+      <h1>Owner<br>control room.</h1>
+      <p>The owner account can see and do everything on the platform, including the full data log.</p>
+      <ul class="aside-list">
+        <li><span>{{ icon('grid') }}</span><div><strong>Data log</strong><small>Every donor, request, donation, unit, login and action, in one place and as Excel.</small></div></li>
+        <li><span>{{ icon('users') }}</span><div><strong>Manage administrators</strong><small>Create, disable or remove admin accounts.</small></div></li>
+        <li><span>{{ icon('shield') }}</span><div><strong>Recorded</strong><small>Every owner login and action is written to the tamper-evident log.</small></div></li>
+      </ul>
+    </aside>
+
+    <div class="auth-card reveal">
+      <div class="auth-head">
+        <span class="auth-icon">{{ icon('shield') }}</span>
+        <h2>Owner login</h2>
+        <p>Not the owner? <a href="{{ url_for('auth.login') }}">Use the normal login</a></p>
+      </div>
+
+      {% if current_user %}
+      <div class="alert alert-error" role="alert">{{ icon('info') }} You are logged in as {{ current_user.email }}. Log out first to sign in as the owner.
+        <form action="{{ url_for('auth.logout') }}" method="post" class="nav-form" style="margin-top:8px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-ghost btn-sm">{{ icon('log-out') }} Log out</button>
+        </form>
+      </div>
+      {% else %}
+      {% if error %}
+      <div class="alert alert-error" role="alert">{{ icon('alert') }} {{ error }}</div>
+      {% endif %}
+      <form method="post" action="{{ url_for('auth.owner_login') }}" novalidate data-validate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="email">Owner email</label>
+          <div class="input-wrap with-lead">
+            <span class="input-lead">{{ icon('mail') }}</span>
+            <input id="email" name="email" type="email" class="input" value="{{ email }}" required autocomplete="username" data-error="Enter a valid email address." autofocus>
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap with-lead">
+            <span class="input-lead">{{ icon('lock') }}</span>
+            <input id="password" name="password" type="password" class="input" required autocomplete="current-password" data-error="Enter your password.">
+            <button type="button" class="input-icon" data-toggle-password="#password" aria-label="Show password">{{ icon('eye') }}</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">{{ icon('log-in') }} Log in as owner</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
