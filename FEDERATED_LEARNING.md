@@ -43,7 +43,7 @@ The usual approach is to copy every hospital's data into one central database. H
 | Step | What happens | Code |
 |---|---|---|
 | 1. Private data | Each hospital's history is in its own folder, `federated/hospitals/<id>/demand_history.csv` | `federated/data.py` |
-| 2. Server sends model | The server starts with a global model (15 numbers) and sends it to every hospital | `server.py` → `run_federated_training()` |
+| 2. Server sends model | The server starts with a global model (14 weights) and sends it to every hospital | `server.py` → `run_federated_training()` |
 | 3. Local training | Each hospital runs 5 gradient-descent passes on its own data | `client.py` → `HospitalClient.fit()` |
 | 4. Send updates | A hospital returns **only** `(weights, number_of_rows)` | `HospitalClient.fit()` |
 | 5. Aggregate | The server combines the weights with **Federated Averaging**, weighted by data size | `server.py` → `fedavg()` |
@@ -69,7 +69,7 @@ The model is trained as linear regression with gradient descent. It is deliberat
 
 | Shared with the server | Never shared |
 |---|---|
-| Model weights (15 numbers), **masked**: only their sum is readable | Patient or donor records |
+| Model weights (14 numbers), **masked**: only their sum is readable | Patient or donor records |
 | Number of training rows (inside the masked vector) | Weekly demand history |
 | One validation-error number | Donor lists and contact details |
 | Forecast totals per blood group, **masked** | |
