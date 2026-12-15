@@ -171,7 +171,7 @@
             {% for u in users %}
             <tr>
               <td><strong>{{ u.full_name or '—' }}</strong><br><small class="muted">{{ u.email }}</small></td>
-              <td>{% if u.role == 'admin' %}<span class="badge badge-danger">{{ icon('shield') }} Admin</span>{% else %}<span class="badge badge-soft">Donor</span>{% endif %}</td>
+              <td>{% if u.role == 'admin' %}<span class="badge badge-danger">{{ icon('shield') }} Admin</span>{% elif u.role == 'hospital' %}<span class="badge badge-info">Hospital staff</span>{% elif u.role == 'finder' %}<span class="badge badge-muted">Donor finder</span>{% else %}<span class="badge badge-soft">Donor</span>{% endif %}</td>
               <td>{% if u.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-muted">Disabled</span>{% endif %}</td>
               <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
               <td>{{ u.last_login_at.strftime('%d %b %Y, %H:%M') if u.last_login_at else 'Never' }}</td>

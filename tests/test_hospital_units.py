@@ -34,6 +34,13 @@ def test_admin_creates_hospital_login(app, admin_client):
     assert c.get("/admin/").status_code == 403
 
 
+def test_users_tab_shows_correct_roles(app, admin_client):
+    staff_client(app, admin_client)
+    page = admin_client.get("/admin/?tab=users").get_data(as_text=True)
+    rows = [r for r in page.split("<tr>") if STAFF["email"] in r]
+    assert len(rows) == 1 and ">Hospital staff</span>" in rows[0] and ">Donor</span>" not in rows[0]
+
+
 def test_hospital_updates_and_confirms_stock(app, admin_client):
     c = staff_client(app, admin_client)
     c.post("/hospital/stock", data={"level_O+": "5", "level_B+": "2"})
